@@ -29,6 +29,13 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Does not change results of a completed run
 
+- **New setting `experiment.ir_filter_mode`** (module 02). It chooses how
+  novel transcripts with an unsupported retained intron are removed. The
+  default, `legacy`, keeps earlier behaviour and output. `strict` keeps 218
+  and `annotation_aware` keeps 246 of the 304 cortex novel transcripts.
+  `annotation_aware` is preferred but not yet the default. See
+  [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
+
 - **sleuth no longer modifies kallisto's `abundance.h5`** (module 03). The
   cleaned IDs were written into kallisto's own file, so the first sleuth run
   read uncleaned IDs. kallisto output from earlier runs has been rewritten

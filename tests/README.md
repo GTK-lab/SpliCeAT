@@ -24,13 +24,14 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 | Test file | Environment | Covers |
 |---|---|---|
 | `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
+| `testthat/test-ir-filter.R` | `for_R` | the three intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
 | `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
 | `test_transcript_sequences.sh` | `genomic_utils` | transcript sequences for the kallisto index ([docs/reference_transcriptome.md](../docs/reference_transcriptome.md)) |
 
 The logic under test lives in small helper files that the pipeline scripts
 also use, so the tests and the pipeline run the same code:
 
-- `workflow/modules/02_augment_transcriptome/workflow/scripts/lib/`
+- `workflow/modules/02_augment_transcriptome/workflow/scripts/lib/` (gene assignment, intron-retention filter)
 - `workflow/modules/03_de_analysis/workflow/scripts/lib/`
 - `workflow/modules/02_augment_transcriptome/workflow/scripts/transcript_sequences.sh`
 
@@ -73,6 +74,6 @@ Recorded expectations:
 
 | File | Dataset |
 |---|---|
-| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115 |
+| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115; recorded with `--extra-ir-modes "strict annotation_aware"`, so pass that option when checking against it |
 
 The dataset itself is not in the repository; ask the lab for its location.

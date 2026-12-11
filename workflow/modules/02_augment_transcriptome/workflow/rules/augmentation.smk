@@ -70,13 +70,15 @@ rule gtf_consensus:
 		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv"),
 		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
 	params:
-		overlap_type = config["experiment"].get("event_overlap", True)
+		overlap_type = config["experiment"].get("event_overlap", True),
+		species = config["ref"]["species"],
+		# how transcripts with an unsupported retained intron are filtered:
+		# legacy | strict | annotation_aware. See docs/intron_retention_filter.md
+		ir_filter_mode = config["experiment"].get("ir_filter_mode", "legacy")
 	log:
 		"logs/gtf_consensus.log"
 	conda:
 		"../../../../envs/for_R.yaml"
-	params:
-		species = config["ref"]["species"]
 	threads:
 		4
 	script:
