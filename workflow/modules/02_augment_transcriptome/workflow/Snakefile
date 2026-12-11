@@ -4,6 +4,7 @@ include: "../../../common_rules/ref.smk"
 include: "rules/stringtie.smk"
 include: "rules/augmentation.smk"
 include: "rules/kallisto_index.smk"
+include: "rules/novelty_report.smk"
 
 rule all:
 	input:

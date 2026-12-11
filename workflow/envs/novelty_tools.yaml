@@ -1,0 +1,9 @@
+name: novelty_tools
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python =3.12
+  - gffcompare >=0.12.6
+  - gffread >=0.12.7
