@@ -1,0 +1,13 @@
+{
+	"n_targets": 11,
+	"n_bootstraps": 5,
+	"n_processed": 30000,
+	"n_pseudoaligned": 30000,
+	"n_unique": 30000,
+	"p_pseudoaligned": 100.0,
+	"p_unique": 100.0,
+	"kallisto_version": "0.44.0",
+	"index_version": 10,
+	"start_time": "Fri Dec 11 22:25:26 2026",
+	"call": "kallisto quant -i idx -o ../kallisto/CTL_c -b 5 CTL_c_1.fq.gz CTL_c_2.fq.gz"
+}

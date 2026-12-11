@@ -125,17 +125,8 @@ rule get_novel_sequence:
 		"../../../../envs/genomic_utils.yaml"
 	threads:
 		1
+	params:
+		script=os.path.join(workflow.basedir, "scripts", "transcript_sequences.sh"),
 	shell:
-		"""
-		exec > {log} 2>&1
-		gffread -w {output.novel} -g {input.genome} {input.novel_gtf}
-		gffread -w {output.merged} -g {input.genome} {input.augmented_gtf}
-		# every transcript in the augmented GTF must have a sequence
-		n_gtf=$(awk -F'\\t' '$3=="exon"' {input.augmented_gtf} | grep -o 'transcript_id "[^"]*"' | sort -u | wc -l)
-		n_fa=$(grep -c '^>' {output.merged})
-		echo "augmented GTF transcripts with exons: $n_gtf; sequences written: $n_fa"
-		if [ "$n_gtf" -ne "$n_fa" ]; then
-			echo "ERROR: transcript count mismatch between augmented GTF and FASTA" >&2
-			exit 1
-		fi
-		"""
+		"bash {params.script} {input.genome} {input.novel_gtf} {input.augmented_gtf} "
+		"{output.novel} {output.merged} > {log} 2>&1"

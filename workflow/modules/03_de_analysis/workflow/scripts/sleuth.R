@@ -58,43 +58,12 @@ library(sleuth)
 #      output was changed in place.)
 lgr$info("PREP: Making cleaned copies of the kallisto h5 files...")
 
-h5_files <- file.path(dirname(kallisto_input), "abundance.h5")
-names(h5_files) <- basename(dirname(kallisto_input))
+# The logic lives in lib/sleuth_inputs.R (shared with the unit tests).
+snakemake@source("lib/sleuth_inputs.R")
 
-missing_h5 <- h5_files[!file.exists(h5_files)]
-if (length(missing_h5) > 0) {
-	stop(sprintf("PREP: kallisto abundance.h5 missing for sample(s): %s",
-				 paste(names(missing_h5), collapse = ", ")))
-}
-
+h5_files <- h5_files_from_inputs(kallisto_input)
 clean_kq_out <- paste0(trimws(kq_out, which = "right", whitespace = "/"), "_cleaned")
-
-if (!dir.exists(clean_kq_out)) {
-  dir.create(clean_kq_out, recursive = TRUE)
-  lgr$info(sprintf("PREP: Creating new directory for cleaned H5 files: %s", clean_kq_out))
-}
-
-for (sample_name in names(h5_files)) {
-	currentFile <- h5_files[[sample_name]]
-	sample_dir <- file.path(clean_kq_out, sample_name)
-	if (!dir.exists(sample_dir)) dir.create(sample_dir, recursive = TRUE)
-
-	new_h5_path <- file.path(sample_dir, "abundance.h5")
-	if (!file.copy(currentFile, new_h5_path, overwrite = TRUE)) {
-		stop(sprintf("PREP: could not copy %s to %s", currentFile, new_h5_path))
-	}
-
-	oldids <- h5read(new_h5_path, "/aux/ids")
-	newids <- gsub("\\|.*", "", oldids)
-	newids <- ifelse(!grepl("^MSTRG", newids),
-					 gsub("\\..*", "", newids),
-					 newids)
-	# Write into the copy only (rule 2 above).
-	h5write(newids, new_h5_path, "/aux/ids")
-	h5closeAll()
-
-	lgr$info(sprintf("PREP: Cleaned copy created for sample: %s", sample_name))
-}
+clean_h5_files <- make_clean_h5_copies(h5_files, clean_kq_out, log = function(msg) lgr$info(msg))
 
 lgr$info(sprintf("PREP: Abundance Files Updated."))
 
@@ -103,30 +72,12 @@ t2g_augment_uncollapsed <- read.csv(paste(t2g_uncollapsed, sep=""))
 t2g_augment_collapsed <- read.csv(paste(t2g_collapsed, sep=""))
 
 # EXPERIMENTAL DESIGN
-# Each design row is paired with its own sample's cleaned h5 file BY NAME.
-# (Before Dec 2026 rows were paired by position: the design sorted by sample
-# name against a directory listing of the cleaned folder. A difference in sort
-# order, such as letter case, or a leftover folder silently gave samples the
-# wrong condition.) The run stops if the design and the kallisto inputs do not
-# name exactly the same samples.
+# Each design row is paired with its own sample's cleaned h5 file BY NAME;
+# the run stops if the design and the kallisto inputs do not name exactly the
+# same samples (see docs/de_analysis.md).
 lgr$info("PREP: Loading in experimental design...")
 metadf <- read.table(paste(design_matrix, sep=""), sep = '\t', header = TRUE, colClasses = c("character"))
-metadf$sample <- metadf$sample_name
-
-if (anyDuplicated(metadf$sample)) {
-	stop(sprintf("PREP: duplicated sample_name(s) in design: %s",
-				 paste(unique(metadf$sample[duplicated(metadf$sample)]), collapse = ", ")))
-}
-not_quantified <- setdiff(metadf$sample, names(h5_files))
-not_in_design  <- setdiff(names(h5_files), metadf$sample)
-if (length(not_quantified) > 0 || length(not_in_design) > 0) {
-	stop(sprintf(paste0("PREP: design and kallisto inputs disagree. ",
-						"In design but not quantified: [%s]. Quantified but not in design: [%s]."),
-				 paste(not_quantified, collapse = ", "), paste(not_in_design, collapse = ", ")))
-}
-
-metadf <- metadf[order(metadf$sample, decreasing=FALSE),]
-metadf$path <- file.path(clean_kq_out, metadf$sample, "abundance.h5")
+metadf <- pair_design_with_h5(metadf, names(h5_files), clean_kq_out)
 lgr$info("PREP: Loading pairing for each sample...")
 metadf
 

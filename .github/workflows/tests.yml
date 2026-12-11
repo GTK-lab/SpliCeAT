@@ -1,0 +1,36 @@
+# Unit tests (tests/run_tests.sh) on every pull request and push to main.
+# The test environments are built from the pipeline's own workflow/envs/*.yaml
+# plus r-testthat, and cached until those files change.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          micromamba-version: latest
+          init-shell: bash
+
+      - name: Cache test environments
+        uses: actions/cache@v4
+        with:
+          path: tests/.envs
+          key: test-envs-${{ runner.os }}-${{ hashFiles('workflow/envs/for_R.yaml', 'workflow/envs/sleuth.yaml', 'workflow/envs/genomic_utils.yaml', 'tests/run_tests.sh') }}
+
+      - name: Build test environments
+        run: bash tests/run_tests.sh --envs-only
+
+      - name: Run unit tests
+        run: bash tests/run_tests.sh
