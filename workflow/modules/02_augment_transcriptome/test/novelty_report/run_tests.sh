@@ -61,7 +61,10 @@ EOF
   else echo "FAIL dry run plans: $planned"; status=1; fi
 
   echo "=== [$mode] run"
-  (cd "$MODULE" && "${SMK[@]}" $TARGETS)
+  (cd "$MODULE" && "${SMK[@]}" $TARGETS) 2>&1 | tee "$WORK/$mode/run.txt"
+  if grep -q "Novelty report (" "$WORK/$mode/run.txt" && grep -qE "^ +final +3 +1 \(33.3%\)" "$WORK/$mode/run.txt"; then
+    echo "PASS summary printed to the terminal"
+  else echo "FAIL summary not printed to the terminal"; status=1; fi
 
   (cd "$RES" && find . -type f -not -path "*/novelty_report/*" -exec md5sum {} + | LC_ALL=C sort) > "$after"
   # every file that existed before must be byte-identical afterwards; new files are listed

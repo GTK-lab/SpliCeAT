@@ -328,3 +328,27 @@ info <- c(
 )
 writeLines(info, out_run_info)
 msg("Done")
+
+# 9. Short summary to the terminal (the log above stays in the log file) ---------
+sink(type = "message"); sink(); close(log_con)
+g <- function(cp, m, cat = "all") { v <- summ[checkpoint == cp & metric == m & category == cat, n]; if (length(v)) v else 0L }
+pct <- function(a, b) if (b > 0) sprintf("%.1f%%", 100 * a / b) else "NA"
+lines <- c(
+  "",
+  sprintf("Novelty report (%s %s, Ensembl %s, %s mode) -> %s", snakemake@params[["species"]],
+          snakemake@params[["build"]], snakemake@params[["ensembl_release"]],
+          if (use_granges) "event" else "gene", dirname(out_summary)),
+  sprintf("  %-10s %8s %18s %10s %12s", "checkpoint", "MSTRG", "false_novel", "contained", "tier2/tier3")
+)
+for (cp in c("merged", "final")) {
+  tot <- g(cp, "mstrg_total"); fn <- g(cp, "verdict", "false_novel")
+  tiers <- if (cp == "final") sprintf("%d/%d", g(cp, "tier", "tier2"), g(cp, "tier", "tier3")) else "-"
+  lines <- c(lines, sprintf("  %-10s %8d %18s %10d %12s", cp, tot, sprintf("%d (%s)", fn, pct(fn, tot)),
+                            g(cp, "contained", "yes"), tiers))
+}
+lines <- c(lines,
+  sprintf("  final false_novel by cause: guide_filter %d, stringtie_merge %d; identical-sequence pairs: %d",
+          g("final", "false_novel_by_cause", "guide_filter"), g("final", "false_novel_by_cause", "stringtie_merge"),
+          g("final", "identical_sequence_pairs")),
+  "")
+message(paste(lines, collapse = "\n"))
