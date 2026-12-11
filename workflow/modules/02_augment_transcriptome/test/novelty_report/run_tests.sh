@@ -47,7 +47,7 @@ EOF
 
   # checksums of everything that exists before the run (inputs = "existing outputs")
   before="$WORK/$mode/before.md5"; after="$WORK/$mode/after.md5"
-  (cd "$RES" && find . -type f -exec md5sum {} + | sort -k2) > "$before"
+  (cd "$RES" && find . -type f -exec md5sum {} + | LC_ALL=C sort) > "$before"
 
   NR="$R2/augmented_transcriptome/novelty_report"
   TARGETS="$NR/novelty_transcripts.tsv $NR/novelty_events.tsv $NR/identical_sequences.tsv $NR/novelty_summary.tsv $NR/run_info.txt"
@@ -56,17 +56,20 @@ EOF
 
   echo "=== [$mode] dry run"
   (cd "$MODULE" && "${SMK[@]}" -n $TARGETS) | tee "$WORK/$mode/dryrun.txt"
-  planned=$(awk '/^Job stats:/{f=1;next} f&&/^total/{f=0} f&&NF==2&&$1!="job"&&$1!~/^-/{print $1}' "$WORK/$mode/dryrun.txt" | sort | tr '\n' ' ')
+  planned=$(awk '/^Job stats:/{f=1;next} f&&/^total/{f=0} f&&NF==2&&$1!="job"&&$1!~/^-/{print $1}' "$WORK/$mode/dryrun.txt" | sort -u | tr '\n' ' ')
   if [ "$planned" = "novelty_compare novelty_report " ]; then echo "PASS dry run plans only the novelty rules"
   else echo "FAIL dry run plans: $planned"; status=1; fi
 
   echo "=== [$mode] run"
   (cd "$MODULE" && "${SMK[@]}" $TARGETS)
 
-  (cd "$RES" && find . -type f -not -path "*/novelty_report/*" -exec md5sum {} + | sort -k2) > "$after"
-  if diff <(grep -v samples.tsv "$before") <(grep -v samples.tsv "$after") >/dev/null; then
-    echo "PASS no existing file changed"
-  else echo "FAIL existing files changed:"; diff "$before" "$after" || true; status=1; fi
+  (cd "$RES" && find . -type f -not -path "*/novelty_report/*" -exec md5sum {} + | LC_ALL=C sort) > "$after"
+  # every file that existed before must be byte-identical afterwards; new files are listed
+  changed=$(LC_ALL=C comm -23 "$before" "$after")
+  if [ -z "$changed" ]; then echo "PASS no existing file changed"
+  else echo "FAIL existing files changed or removed:"; echo "$changed"; status=1; fi
+  echo "new files outside novelty_report (expected: samples.tsv, genome .fai if it was missing):"
+  LC_ALL=C comm -13 "$before" "$after" | sed 's/^/    /'
 
   echo "=== [$mode] checks"
   python3 "$HERE/check_results.py" "$NR" "$mode" || status=1
