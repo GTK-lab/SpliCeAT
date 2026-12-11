@@ -4,6 +4,7 @@ include: "../../../common_rules/ref.smk"
 include: "rules/stringtie.smk"
 include: "rules/augmentation.smk"
 include: "rules/kallisto_index.smk"
+include: "rules/novelty_report.smk"
 
 rule all:
 	input:
@@ -19,6 +20,9 @@ rule all:
 		os.path.join(TM_DIR,"augmented_transcripts.fa"),
 		os.path.join(TM_DIR,"kallisto_index_augmented_transcriptome"),
 		os.path.join(TM_DIR,"t2g_augment_uncollapsed.csv"),
-		os.path.join(TM_DIR,"t2g_augment_collapsed.csv")
+		os.path.join(TM_DIR,"t2g_augment_collapsed.csv"),
+
+		# false-novel transcript report (reporting only)
+		NOVELTY_REPORT_OUTPUTS
 	output:
 		touch(os.path.join(R2_AT,".done"))
