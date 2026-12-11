@@ -10,12 +10,14 @@
 #                            <stringtie_assembly.gtf> <consensus_novel_transcripts.gtf> <outdir>
 # Needs gffcompare and python3 on PATH (envs/novelty_tools.yaml).
 set -euo pipefail
-truth=$1; ref=$2; merged=$3; final=$4; out=$5
+# absolute paths before the cd, so relative arguments work (review point 4)
+abspath() { python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$1"; }
+truth=$(abspath "$1"); ref=$(abspath "$2"); merged=$(abspath "$3"); final=$(abspath "$4"); out=$(abspath "$5")
 mkdir -p "$out"; cd "$out"
 cp "$truth" truth.gtf; cp "$merged" merged.gtf; cp "$final" final.gtf
-gffcompare -r truth.gtf -o recall_merged merged.gtf
-gffcompare -r truth.gtf -o recall_final final.gtf
-gffcompare -r "$ref" -o truth_vs_ref truth.gtf
+gffcompare -K -r truth.gtf -o recall_merged merged.gtf
+gffcompare -K -r truth.gtf -o recall_final final.gtf
+gffcompare -K -r "$ref" -o truth_vs_ref truth.gtf
 gffcompare --version > gffcompare_version.txt 2>&1 || true
 
 python3 - <<'EOF'

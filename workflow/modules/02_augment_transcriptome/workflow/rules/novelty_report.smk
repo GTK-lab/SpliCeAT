@@ -8,7 +8,6 @@
 # Run on existing results without recomputing upstream steps, e.g. from the module dir:
 #   snakemake -n --allowed-rules novelty_compare novelty_report <novelty_report outputs>
 import os
-import subprocess
 
 NR_DIR = os.path.join(AT_DIR, "novelty_report")
 NR_WORK = os.path.join(NR_DIR, "work")
@@ -20,18 +19,6 @@ NOVELTY_REPORT_OUTPUTS = [
 	os.path.join(NR_DIR, "novelty_summary.tsv"),
 	os.path.join(NR_DIR, "run_info.txt"),
 ]
-
-def _pipeline_git_commit():
-	try:
-		commit = subprocess.check_output(
-			["git", "-C", workflow.basedir, "rev-parse", "HEAD"],
-			text=True, stderr=subprocess.DEVNULL).strip()
-		dirty = subprocess.check_output(
-			["git", "-C", workflow.basedir, "status", "--porcelain", "--untracked-files=no"],
-			text=True, stderr=subprocess.DEVNULL).strip()
-		return commit + ("-dirty" if dirty else "")
-	except Exception:
-		return "unknown"
 
 # gffcompare per checkpoint and sequence hashes (shell tools only).
 # Query GTFs are copied into the work dir first: gffcompare writes .tmap/.refmap
@@ -49,10 +36,15 @@ rule novelty_compare:
 		ref_md5=os.path.join(NR_WORK, "reference_md5.tsv"),
 		versions=os.path.join(NR_WORK, "tool_versions.txt")
 	params:
-		work=NR_WORK,
+		# absolute paths: the shell changes into the work dir (relative results_dir must still work)
+		work=os.path.abspath(NR_WORK),
+		merged=os.path.abspath(os.path.join(ST_DIR, "stringtie_assembly.gtf")),
+		final=os.path.abspath(os.path.join(AT_DIR, "consensus_novel_transcripts.gtf")),
+		reference_gtf=os.path.abspath(gtf_file_path(filtered=False, gz=False)),
+		genome=os.path.abspath(genome_file_path(gz=False, dna=True)),
 		md5_script=os.path.join(workflow.basedir, "scripts", "fasta_md5.py")
 	log:
-		"logs/novelty_report/novelty_compare.log"
+		os.path.abspath("logs/novelty_report/novelty_compare.log")
 	conda:
 		"../../../../envs/novelty_tools.yaml"
 	shell:
@@ -62,21 +54,23 @@ rule novelty_compare:
 		mkdir -p {params.work}
 		cd {params.work}
 		for cp in merged final; do
-			if [ "$cp" = merged ]; then src={input.merged}; else src={input.final}; fi
+			if [ "$cp" = merged ]; then src={params.merged}; else src={params.final}; fi
 			cp "$src" "$cp.query.gtf"
-			gffcompare -r {input.reference_gtf} -o "gffcmp_$cp" "$cp.query.gtf"
+			# -K: keep redundant reference transcripts, so an '=' match can name the guide copy
+			gffcompare -K -r {params.reference_gtf} -o "gffcmp_$cp" "$cp.query.gtf"
 			mv "gffcmp_$cp.$cp.query.gtf.tmap" "$cp.tmap"
 			rm -f "gffcmp_$cp.$cp.query.gtf.refmap" "$cp.query.gtf"
 		done
-		gffread -w final.fa -g {input.genome} {input.final}
-		python3 {params.md5_script} final.fa {output.final_md5}
-		gffread -w reference.fa -g {input.genome} {input.reference_gtf}
-		python3 {params.md5_script} reference.fa {output.ref_md5}
+		gffread -w final.fa -g {params.genome} {params.final}
+		python3 {params.md5_script} final.fa final_md5.tsv
+		gffread -w reference.fa -g {params.genome} {params.reference_gtf}
+		python3 {params.md5_script} reference.fa reference_md5.tsv
 		rm -f final.fa reference.fa
 		{{
 			printf "gffcompare_version\\t%s\\n" "$(gffcompare --version 2>&1 | head -1)"
+			printf "gffcompare_options\\t-K\\n"
 			printf "gffread_version\\t%s\\n" "$(gffread --version 2>&1 | head -1)"
-		}} > {output.versions}
+		}} > tool_versions.txt
 		"""
 
 rule novelty_report:
@@ -105,7 +99,6 @@ rule novelty_report:
 		biotype=config["experiment"].get("biotype", "NA"),
 		max_tsl=config["experiment"].get("max_transcript_support_level", "NA"),
 		reference_name=os.path.basename(gtf_file_path(filtered=False, gz=False)),
-		git_commit=_pipeline_git_commit()
 	log:
 		"logs/novelty_report/novelty_report.log"
 	conda:

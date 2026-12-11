@@ -89,6 +89,16 @@ msg("Reference: %d transcripts, %d unique introns", nrow(ref_tx), length(ref_int
 
 guide <- read_gtf(in_guide, c("transcript_id"))
 guide_ids <- unique(clean_ids(guide$transcript_id))
+
+# Intron-chain keys ("chr|strand|start-end,...") for multi-exon transcripts
+chain_keys <- function(ex) {
+  intr <- introns_from_exons(ex)
+  intr[order(transcript_id, start), .(chain = paste0(seqid[1], "|", strand[1], "|",
+                                                     paste(start, end, sep = "-", collapse = ","))),
+       by = transcript_id]
+}
+# guide transcripts' chains, taken from the reference so coordinates use one source
+guide_chains <- chain_keys(ref_ex[transcript_id %in% guide_ids])
 msg("Guide: %d transcripts", length(guide_ids))
 
 # 2. Query transcripts per checkpoint --------------------------------------------
@@ -148,6 +158,16 @@ classify <- function(cp) {
   d <- merge(d, se, by = "transcript_id", all.x = TRUE)
   d[n_exons == 1, `:=`(verdict = "single_exon_review", ref_transcript_id = se_ref)]
   d[, se_ref := NULL]
+  # gffcompare reports one '=' match even when several reference transcripts share the intron
+  # chain. If any of them is in the guide, name that one, so in_guide/likely_cause are not
+  # biased towards guide_filter (review point 2; gffcompare also runs with -K).
+  qc <- chain_keys(query[[cp]]$ex)
+  gmatch <- merge(qc, guide_chains[, .(chain, guide_ref = transcript_id)], by = "chain")[
+    , .(guide_ref = sort(guide_ref)[1]), by = transcript_id]
+  d <- merge(d, gmatch, by = "transcript_id", all.x = TRUE)
+  d[class_code == "=" & n_exons > 1 & !is.na(guide_ref) & !(ref_transcript_id %in% guide_ids),
+    ref_transcript_id := guide_ref]
+  d[, guide_ref := NULL]
   d <- merge(d, ref_tx[, .(ref_transcript_id = transcript_id, ref_gene_id = gene_id, ref_gene_name = gene_name,
                            ref_transcript_biotype = transcript_biotype, ref_gene_biotype = gene_biotype, ref_tsl)],
              by = "ref_transcript_id", all.x = TRUE)
@@ -223,18 +243,20 @@ tx_tab <- merge(tx_tab, ident_by_tx, by = c("checkpoint", "transcript_id"), all.
 msg("Consensus event checks (%s mode)", if (use_granges) "event" else "gene")
 cons <- fread(in_consensus, colClasses = c(chr = "character", strand = "character"))
 if (use_granges) {
-  # same collapse as gtf_consensus.R
   ft <- function(...) gsub("\\[|\\]", "", paste(..., sep = ";"))
   cons[, types := ft(majiq_feature_type, whippet_feature_type, leafcutter_feature_type, irfinder_feature_type)]
-  cons[, event_type := fifelse(grepl("intron_retention|IR_sign_match", types, ignore.case = TRUE), "intron_retention",
-                        fifelse(grepl("splice_junction|boundary match", types, ignore.case = TRUE), "splice_junction",
+  # same precedence as gtf_consensus.R, but with the tags granges_consensus.R actually writes:
+  # "(boundary_match)" (underscore) and "(IR_match)" (review point 5)
+  cons[, event_type := fifelse(grepl("intron_retention|IR_sign_match|IR_match", types, ignore.case = TRUE), "intron_retention",
+                        fifelse(grepl("splice_junction|boundary[_ ]match", types, ignore.case = TRUE), "splice_junction",
                                 NA_character_))]
 } else {
   cons[, event_type := feature_type]
 }
 cons <- unique(cons[!is.na(event_type), .(chr, strand, start, end, gene_id, gene_name, event_type)],
                by = c("chr", "strand", "start", "end", "event_type"))
-cons_gr <- GRanges(cons$chr, IRanges(cons$start, cons$end), strand = cons$strand)
+cons_gr <- GRanges(cons$chr, IRanges(cons$start, cons$end),
+                   strand = ifelse(cons$strand %in% c("+", "-"), cons$strand, "*"))
 cons[, `:=`(annotated = "no", ref_transcript_ids = NA_character_, n_final_transcripts = 0L)]
 
 match_events <- function(idx, subject, type, maxgap = -1L) {
@@ -250,7 +272,7 @@ ref_hits <- rbind(match_events(sj, ref_intr_gr, "equal", SJ_MAXGAP),
                   match_events(en, ref_ex_gr, "equal", SJ_MAXGAP))
 fin_hits <- rbind(match_events(sj, fin_intr_gr, "equal", SJ_MAXGAP),
                   match_events(ir, fin_ex_gr, "within"),
-                  match_events(en, fin_ex_gr, "equal"))
+                  match_events(en, fin_ex_gr, "equal", SJ_MAXGAP))
 if (nrow(ref_hits)) {
   rh <- ref_hits[, .(ids = collapse_ids(id)), by = i]
   cons[rh$i, `:=`(annotated = "yes", ref_transcript_ids = rh$ids)]
@@ -308,6 +330,18 @@ for (cp in c("merged", "final")) {
 }
 fwrite(summ, out_summary, sep = "\t")
 
+# git commit of the pipeline code, worked out here rather than as a rule param, so a new
+# commit does not make Snakemake rerun the report (review, minor point)
+git_commit <- function() {
+  dir <- tryCatch(snakemake@scriptdir, error = function(e) ".")
+  out <- tryCatch(suppressWarnings(system2("git", c("-C", dir, "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE)),
+                  error = function(e) character(0))
+  if (length(out) != 1 || !nzchar(out)) return("unknown")
+  dirty <- tryCatch(suppressWarnings(system2("git", c("-C", dir, "status", "--porcelain", "--untracked-files=no"),
+                                             stdout = TRUE, stderr = FALSE)), error = function(e) character(0))
+  paste0(out, if (length(dirty)) "-dirty" else "")
+}
+
 # 8. Run info ----------------------------------------------------------------------
 st_header <- grep("^#", readLines(in_merged, n = 5), value = TRUE)
 st_version <- sub("^# *StringTie version *", "", grep("StringTie version", st_header, value = TRUE))
@@ -323,7 +357,7 @@ info <- c(
   sprintf("%s\t%s", versions$key, versions$value),
   sprintf("stringtie_version\t%s", if (length(st_version)) st_version[1] else "not in merged GTF header"),
   sprintf("R_version\t%s", R.version.string),
-  sprintf("git_commit\t%s", snakemake@params[["git_commit"]]),
+  sprintf("git_commit\t%s", git_commit()),
   sprintf("generated\t%s", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"))
 )
 writeLines(info, out_run_info)
