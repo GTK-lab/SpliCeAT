@@ -1,5 +1,0 @@
-chr	strand	start	end	gene_id	gene_name	n_tools	majiq_feature_type	majiq_dpsi	majiq_prob	whippet_feature_type	whippet_dpsi	whippet_prob	leafcutter_feature_type	leafcutter_dpsi	leafcutter_p_adj	irfinder_feature_type	irfinder_dpsi	irfinder_p_adj
-1	+	201	500	ENSGTOY0001	Gtoy	2	splice_junction	0.3	0.99	NA	NA	NA	splice_junction	0.3	0.001	NA	NA	NA
-1	+	251	300	ENSGTOY0001	Gtoy	2	splice_junction	0.3	0.99	NA	NA	NA	splice_junction	0.3	0.001	NA	NA	NA
-1	+	401	500	ENSGTOY0001	Gtoy	2	intron_retention	0.3	0.99	NA	NA	NA	NA	0.3	0.001	(IR_match)	NA	NA
-1	+	1401	1500	ENSGTOY0001	Gtoy	2	NA	0.3	0.99	NA	NA	NA	NA	0.3	0.001	intron_retention	NA	NA
