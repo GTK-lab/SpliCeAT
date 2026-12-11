@@ -1,0 +1,8 @@
+1	ensembl_havana	transcript	101	800	.	+	.	transcript_id "transcript:ENSTTOY0001"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	101	200	.	+	.	transcript_id "transcript:ENSTTOY0001"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	301	400	.	+	.	transcript_id "transcript:ENSTTOY0001"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	501	600	.	+	.	transcript_id "transcript:ENSTTOY0001"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	701	800	.	+	.	transcript_id "transcript:ENSTTOY0001"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	transcript	101	600	.	+	.	transcript_id "transcript:ENSTTOY0003"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	101	200	.	+	.	transcript_id "transcript:ENSTTOY0003"; gene_id "gene:ENSGTOY0001";
+1	ensembl_havana	exon	501	600	.	+	.	transcript_id "transcript:ENSTTOY0003"; gene_id "gene:ENSGTOY0001";

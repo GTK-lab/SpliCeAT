@@ -1,0 +1,8 @@
+chr	strand	start	end	gene_id	gene_name	tool	feature_type	lsv_id	dpsi	prob	p_adj
+1	+	201	500	ENSGTOY0001	Gtoy	Majiq	splice_junction	1:201-500:+	0.3	0.99	NA
+1	+	201	500	ENSGTOY0001	Gtoy	Leafcutter	splice_junction	1:201-500:+	0.3	0.99	NA
+1	+	251	300	ENSGTOY0001	Gtoy	Leafcutter	splice_junction	1:251-300:+	0.3	0.99	NA
+1	+	401	500	ENSGTOY0001	Gtoy	IRFinder	intron_retention	1:401-500:+	0.3	0.99	NA
+1	+	1401	1500	ENSGTOY0001	Gtoy	IRFinder	intron_retention	1:1401-1500:+	0.3	0.99	NA
+1	+	501	600	ENSGTOY0001	Gtoy	Whippet	exon_node	1:501-600:+	0.3	0.99	NA
+1	+	1301	1400	ENSGTOY0001	Gtoy	Whippet	exon_node	1:1301-1400:+	0.3	0.99	NA

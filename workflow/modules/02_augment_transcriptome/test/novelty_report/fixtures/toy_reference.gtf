@@ -1,0 +1,17 @@
+#!genome-build TOY
+1	ensembl	gene	101	800	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding";
+1	ensembl	gene	1701	1800	.	+	.	gene_id "ENSGTOY0002"; gene_name "Lnctoy"; gene_biotype "lncRNA";
+1	ensembl	transcript	101	800	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0001"; transcript_biotype "protein_coding"; transcript_support_level "1";
+1	ensembl	exon	101	200	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0001"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "1";
+1	ensembl	exon	301	400	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0001"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "2";
+1	ensembl	exon	501	600	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0001"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "3";
+1	ensembl	exon	701	800	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0001"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "4";
+1	ensembl	transcript	101	800	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0002"; transcript_biotype "retained_intron"; transcript_support_level "2";
+1	ensembl	exon	101	200	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0002"; transcript_biotype "retained_intron"; transcript_support_level "2"; exon_number "1";
+1	ensembl	exon	301	600	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0002"; transcript_biotype "retained_intron"; transcript_support_level "2"; exon_number "2";
+1	ensembl	exon	701	800	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0002"; transcript_biotype "retained_intron"; transcript_support_level "2"; exon_number "3";
+1	ensembl	transcript	101	600	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0003"; transcript_biotype "protein_coding"; transcript_support_level "1";
+1	ensembl	exon	101	200	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0003"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "1";
+1	ensembl	exon	501	600	.	+	.	gene_id "ENSGTOY0001"; gene_name "Gtoy"; gene_biotype "protein_coding"; transcript_id "ENSTTOY0003"; transcript_biotype "protein_coding"; transcript_support_level "1"; exon_number "2";
+1	ensembl	transcript	1701	1800	.	+	.	gene_id "ENSGTOY0002"; gene_name "Lnctoy"; gene_biotype "lncRNA"; transcript_id "ENSTTOY0004"; transcript_biotype "lncRNA"; transcript_support_level "NA";
+1	ensembl	exon	1701	1800	.	+	.	gene_id "ENSGTOY0002"; gene_name "Lnctoy"; gene_biotype "lncRNA"; transcript_id "ENSTTOY0004"; transcript_biotype "lncRNA"; transcript_support_level "NA"; exon_number "1";
