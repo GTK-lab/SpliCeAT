@@ -57,6 +57,13 @@ SpliCeAT/
 
 Each module can be run seperately from its specific folder or from the master Snakefile (improvements pending) within the `modules` folder. Module specific snakefiles are designed to run from outside the corresponding workflow directories to avoid path conflicts.
 
+### Documentation
+Details of specific pipeline behaviour, including what changed in December 2026 and why:
+- [docs/reference_transcriptome.md](docs/reference_transcriptome.md): which transcripts the kallisto index contains, and how it is built
+- [docs/gene_assignment.md](docs/gene_assignment.md): how each novel transcript is assigned to a gene in the t2g tables
+- [docs/de_analysis.md](docs/de_analysis.md): how kallisto output and the design reach sleuth
+- [CHANGELOG.md](CHANGELOG.md): changes that affect results, with their effect on the cortex test data
+
 ### What you need *before* starting:
 - FASTQ sample files of 2 conditions (control & treatment), preprocessed [^2]
 - BAM files aligned to Ensembl references using STAR, indexed using samtools [^3]

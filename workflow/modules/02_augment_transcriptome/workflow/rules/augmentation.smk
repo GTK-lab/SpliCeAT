@@ -103,21 +103,39 @@ rule collapse_transcripts:
 	script:
 		"../scripts/collapse_transcripts.R"
 
+# Transcript sequences for the kallisto index.
+# The index is built from the augmented GTF written by gtf_consensus (the full,
+# unfiltered Ensembl reference plus the kept novel transcripts), so the index
+# contains exactly the transcripts of the augmented transcriptome, full length
+# (UTRs included) and of every biotype. All sequences are extracted by gffread
+# from the same genome FASTA. See docs/reference_transcriptome.md.
+# (Before Dec 2026 the reference part was the Ensembl CDS FASTA: coding
+# sequence only, so no UTRs and no non-coding transcripts.)
 rule get_novel_sequence:
 	input:
-		os.path.join(AT_DIR,"consensus_novel_transcripts.gtf")
+		augmented_gtf=os.path.join(AT_DIR,"augmented_transcriptome.gtf"),
+		novel_gtf=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
+		genome=genome_file_path(gz=False,dna=True),
 	output:
 		novel=os.path.join(TM_DIR,"consensus_novel_transcripts.fa"),
 		merged=os.path.join(TM_DIR,"augmented_transcripts.fa")
 	log:
 		"logs/get_novel_sequence.log"
-	params:
-		genome=genome_file_path(gz=False,dna=True),
-		transcripts=genome_file_path(gz=False,dna=False),
 	conda:
 		"../../../../envs/genomic_utils.yaml"
 	threads:
-		4
+		1
 	shell:
-		"gffread -w {output.novel} -g {params.genome} {input} && "
-		"cat {params.transcripts} {output.novel} > {output.merged} 2>> {log}"
+		"""
+		exec > {log} 2>&1
+		gffread -w {output.novel} -g {input.genome} {input.novel_gtf}
+		gffread -w {output.merged} -g {input.genome} {input.augmented_gtf}
+		# every transcript in the augmented GTF must have a sequence
+		n_gtf=$(awk -F'\\t' '$3=="exon"' {input.augmented_gtf} | grep -o 'transcript_id "[^"]*"' | sort -u | wc -l)
+		n_fa=$(grep -c '^>' {output.merged})
+		echo "augmented GTF transcripts with exons: $n_gtf; sequences written: $n_fa"
+		if [ "$n_gtf" -ne "$n_fa" ]; then
+			echo "ERROR: transcript count mismatch between augmented GTF and FASTA" >&2
+			exit 1
+		fi
+		"""
