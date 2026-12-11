@@ -58,7 +58,9 @@ browser: the data could not separate the genes.
 
 ## Why this changed
 
-Up to commit `5f705ed` the gene came from the StringTie locus only. StringTie
+Up to commit `5f705ed` the gene came from the StringTie locus only.
+If the locus had no reference-matching transcript, the transcript got no
+reference gene and kept its `MSTRG` locus ID. StringTie
 gives novel transcripts no `ref_gene_id` of their own, so the code took the
 `ref_gene_id` of the locus's reference-matching transcripts. When a locus
 overlapped several reference genes, the first one found was used, regardless
@@ -84,6 +86,24 @@ same gene as before:
 
 Islr and Islr2 overlap on chromosome 9 and share junctions, so the consensus
 events there name both genes.
+
+## Effect on the cortex run in gene-level mode
+
+The same data was run with `event_overlap: False`, the default in
+`config/config.yaml`. Both versions keep the same 431 novel transcripts, with
+an identical novel GTF. The assignment changes for 32 of them:
+
+- the same 3 corrections as in event mode (`MSTRG.145.1`/`.2` to Ankrd39,
+  `MSTRG.19383.4` to Islr2);
+- **29 transcripts in 8 StringTie loci that previously had no reference gene
+  at all.** Their locus contained no reference-matching transcript, so the
+  old code had no `ref_gene_id` to use and kept the `MSTRG` locus ID as the
+  "gene". In the collapsed t2g they formed their own `MSTRG.N.NovelGroup`
+  instead of joining the gene's novel group. They now get the gene of their
+  supporting event, for example the `MSTRG.94` transcripts become Fam135a.
+
+After the change, no novel transcript in either mode is left with an `MSTRG`
+gene ID. The same 3 ties are logged as in event mode.
 
 ## For developers
 

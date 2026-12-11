@@ -20,7 +20,10 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   [docs/reference_transcriptome.md](docs/reference_transcriptome.md).
 - **Novel transcripts assigned to the gene of their supporting events**
   (module 02). The gene used to be the first reference gene of the StringTie
-  locus. On cortex, 3 of 304 t2g rows change. New outputs:
+  locus, or the `MSTRG` locus ID when the locus had no reference gene.
+  On cortex, 3 of 304 assignments change in event mode, and 32 of 431 in
+  gene-level mode: the same 3, plus 29 transcripts that previously had
+  no reference gene. New outputs:
   `novel_transcript_events.tsv` and `novel_transcript_gene_assignment.tsv`.
   See [docs/gene_assignment.md](docs/gene_assignment.md).
 
