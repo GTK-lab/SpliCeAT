@@ -7,6 +7,7 @@ species                <- snakemake@params[["species"]]
 novel_gtf    <- snakemake@output[["novel_gtf"]]
 augmented_gtf          <- snakemake@output[["augmented_gtf"]]
 consensus_GTF_LSVs     <- snakemake@output[["validated_lsv_tsv"]]
+novel_tx_events_tsv    <- snakemake@output[["novel_tx_events"]]
 
 log_file               <- snakemake@log[[1]]
 
@@ -206,6 +207,45 @@ final_consensus_matrix <- rbind(
 
 fwrite(final_consensus_matrix,consensus_GTF_LSVs, sep="\t")
 lgr$info(sprintf("EXPORT: Consensus Matrix Complete. File Saved at %s",consensus_GTF_LSVs))
+
+# 4.1.1. EXPORT TRANSCRIPT-EVENT PAIRS
+# One row per (kept novel transcript, consensus event that supports it), using
+# the same matching as section 3.2: splice junctions equal to a transcript
+# intron (maxgap = 1), intron retention events lying within a transcript exon,
+# and (gene-level mode only) exon nodes equal to a transcript exon.
+# collapse_transcripts.R uses this table to assign each novel transcript to the
+# gene of the events that support it. See docs/gene_assignment.md.
+event_pairs <- function(type, events, features, hits) {
+    if (length(hits) == 0) return(NULL)
+    ev <- consensus_matrix %>% filter(event_type == type)
+    data.frame(
+        transcript_id = names(features)[subjectHits(hits)],
+        event_type    = type,
+        chr           = ev$chr[queryHits(hits)],
+        strand        = ev$strand[queryHits(hits)],
+        start         = ev$start[queryHits(hits)],
+        end           = ev$end[queryHits(hits)],
+        gene_id       = ev$gene_id[queryHits(hits)],
+        gene_name     = ev$gene_name[queryHits(hits)]
+    )
+}
+novel_tx_events <- rbind(
+    event_pairs("splice_junction", sj_consensus, st_final_introns,
+                findOverlaps(sj_consensus, st_final_introns, type="equal", maxgap=1)),
+    event_pairs("intron_retention", ir_consensus, st_final_exons,
+                findOverlaps(ir_consensus, st_final_exons, type="within")),
+    if (!use_granges) event_pairs("exon_node", exon_consensus, st_final_exons,
+                findOverlaps(exon_consensus, st_final_exons, type="equal"))
+)
+if (is.null(novel_tx_events)) {
+    novel_tx_events <- data.frame(transcript_id=character(), event_type=character(), chr=character(),
+                                  strand=character(), start=integer(), end=integer(),
+                                  gene_id=character(), gene_name=character())
+}
+novel_tx_events <- unique(novel_tx_events)
+fwrite(novel_tx_events, novel_tx_events_tsv, sep="\t")
+lgr$info(sprintf("EXPORT: %d transcript-event pairs for %d novel transcripts saved at %s",
+                 nrow(novel_tx_events), length(unique(novel_tx_events$transcript_id)), novel_tx_events_tsv))
 
 # 4.2. EXPORT GTF
 # 4.2.1. Novel transcripts only (filtered StringTie)

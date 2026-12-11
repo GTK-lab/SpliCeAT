@@ -67,7 +67,8 @@ rule gtf_consensus:
 	output:
 		novel_gtf=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
 		augmented_gtf=os.path.join(AT_DIR,"augmented_transcriptome.gtf"),
-		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv")
+		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv"),
+		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
 	params:
 		overlap_type = config["experiment"].get("event_overlap", True)
 	log:
@@ -84,10 +85,12 @@ rule gtf_consensus:
 rule collapse_transcripts:
 	input:
 		gtf_stringtie=os.path.join(ST_DIR,"stringtie_assembly.gtf"),
-		gtf_novel_only=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf")
+		gtf_novel_only=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
+		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
 	output:
 		uncollapsed=os.path.join(TM_DIR,"t2g_augment_uncollapsed.csv"),
-		collapsed=os.path.join(TM_DIR,"t2g_augment_collapsed.csv")
+		collapsed=os.path.join(TM_DIR,"t2g_augment_collapsed.csv"),
+		gene_assignment=os.path.join(TM_DIR,"novel_transcript_gene_assignment.tsv")
 	log:
 		"logs/collapse_transcripts.log"
 	conda:
