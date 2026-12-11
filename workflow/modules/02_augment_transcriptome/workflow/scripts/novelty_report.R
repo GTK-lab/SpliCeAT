@@ -245,9 +245,10 @@ cons <- fread(in_consensus, colClasses = c(chr = "character", strand = "characte
 if (use_granges) {
   ft <- function(...) gsub("\\[|\\]", "", paste(..., sep = ";"))
   cons[, types := ft(majiq_feature_type, whippet_feature_type, leafcutter_feature_type, irfinder_feature_type)]
-  # same precedence as gtf_consensus.R, but with the tags granges_consensus.R actually writes:
-  # "(boundary_match)" (underscore) and "(IR_match)" (review point 5)
-  cons[, event_type := fifelse(grepl("intron_retention|IR_sign_match|IR_match", types, ignore.case = TRUE), "intron_retention",
+  # same collapse as gtf_consensus.R, with "(boundary_match)" spelled as granges_consensus.R
+  # writes it (fixed in gtf_consensus.R in PR #5). "(IR_match)" is deliberately NOT treated as
+  # retention, matching the pipeline: see PR #5 for why that is a separate decision.
+  cons[, event_type := fifelse(grepl("intron_retention|IR_sign_match", types, ignore.case = TRUE), "intron_retention",
                         fifelse(grepl("splice_junction|boundary[_ ]match", types, ignore.case = TRUE), "splice_junction",
                                 NA_character_))]
 } else {
