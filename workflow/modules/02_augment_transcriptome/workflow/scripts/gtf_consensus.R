@@ -60,7 +60,7 @@ if (use_granges) {
     types <- gsub("\\[|\\]", "", types)
     if (any(grepl("intron_retention|IR_sign_match", types, ignore.case = TRUE), na.rm = TRUE)) {
       return("intron_retention") }
-    if (any(grepl("splice_junction|boundary match", types, ignore.case = TRUE), na.rm = TRUE)) {
+    if (any(grepl("splice_junction|boundary[_ ]match", types, ignore.case = TRUE), na.rm = TRUE)) {
       return("splice_junction")}
     return(NA_character_)
   }
