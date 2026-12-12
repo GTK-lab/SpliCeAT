@@ -73,7 +73,7 @@ strict_junctions <- bind_rows(
 # did not yet account for CE (whippet contigs are entirely within a junction)
 # Track which junction row_idxs were validated by boundary matching
 # (used later to distinguish boundary-only vs within-only vs both)
-boundary_junc_idx <- unique(junctions$row_idx[strict_junctions$queryHits]) # NEW
+boundary_junc_idx <- unique(junctions$row_idx[strict_junctions$queryHits[strict_junctions$exon_tool == "Whippet"]]) # NEW
 
 # 2.3. IR vs Leafcutter Splice Junction
 lgr$info("Matching IR events against Leafcutter Splice Junctions...")
@@ -163,12 +163,8 @@ consensus_matrix <- all_lsvs %>%
     gene_name = clean_paste(gene_name),
 
     # --- MAJIQ ---
-    # A junction may be labelled boundary_match, within_match, or both if
-    # it was independently validated by both mechanisms.
     majiq_feature_type = case_when(
         "Majiq" %in% tool ~ feature_type[tool == "Majiq"][1],
-        "Majiq" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)", # NEW
-        "Majiq" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)", # NEW
         "Majiq" %in% other_tool ~ "(boundary_match)",
         TRUE ~ NA_character_
     )[1],
@@ -176,10 +172,12 @@ consensus_matrix <- all_lsvs %>%
 	majiq_prob = clean_paste(prob[tool == "Majiq"]),
 
     # --- WHIPPET ---
-    # Whippet exons involved in within-matching are present in `tool` directly,
-    # so their actual feature_type is preserved by the first case_when branch.
+    # A junction credited by Whippet is labelled boundary_match, within_match,
+    # or both if it was validated by both mechanisms.
     whippet_feature_type = case_when(
         "Whippet" %in% tool ~ feature_type[tool == "Whippet"][1],
+        "Whippet" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)", # NEW
+        "Whippet" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)", # NEW
         "Whippet" %in% other_tool ~ "(boundary_match)",
         TRUE ~ NA_character_
     )[1],
@@ -190,8 +188,6 @@ consensus_matrix <- all_lsvs %>%
     leafcutter_feature_type = case_when(
       "Leafcutter" %in% tool ~ feature_type[tool == "Leafcutter"][1],
       "Leafcutter" %in% other_tool & any(feature_type == "intron_retention") ~ "(IR_sign_match)",
-      "Leafcutter" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)", # NEW
-      "Leafcutter" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)", # NEW
       "Leafcutter" %in% other_tool ~ "(boundary_match)",
       TRUE ~ NA_character_
     )[1],
