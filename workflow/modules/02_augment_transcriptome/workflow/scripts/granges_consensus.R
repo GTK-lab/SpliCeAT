@@ -69,6 +69,12 @@ strict_junctions <- bind_rows(
 ) %>%
   distinct(queryHits, exon_tool)
 
+# Added # NEW lines to complete cross validation between whippet and the junction based tools which previously 
+# did not yet account for CE (whippet contigs are entirely within a junction)
+# Track which junction row_idxs were validated by boundary matching
+# (used later to distinguish boundary-only vs within-only vs both)
+boundary_junc_idx <- unique(junctions$row_idx[strict_junctions$queryHits]) # NEW
+
 # 2.3. IR vs Leafcutter Splice Junction
 lgr$info("Matching IR events against Leafcutter Splice Junctions...")
 leaf_j_idx <- which(junctions$tool == "Leafcutter")
@@ -82,12 +88,60 @@ if(length(leaf_j_idx) > 0){
 	filter(sign(ir_dpsi) != sign(lc_dpsi))
 } else { ir_leaf_val <- data.frame() }
 
+# 2.4. Whippet Exon (dpsi < 0) Fully Within Majiq/Leafcutter Junctions
+# A skipped exon (negative dPSI) whose full extent falls inside a junction span
+# is treated as an independent line of evidence alongside boundary matching —
+# both match types may apply to the same junction simultaneously.
+lgr$info("Matching Whippet exons (dpsi < 0) contained within Majiq/Leafcutter junctions...") # NEW
+
+whippet_neg_idx <- which(exons$tool == "Whippet" & exons$dpsi < 0) # NEW
+majiq_j_idx     <- which(junctions$tool == "Majiq") # NEW
+
+within_majiq <- data.frame() # NEW
+within_leaf  <- data.frame() # NEW
+
+if(length(whippet_neg_idx) > 0 && length(majiq_j_idx) > 0){ # NEW
+  within_majiq <- as.data.frame( # NEW
+    findOverlaps(e_gr[whippet_neg_idx], j_gr[majiq_j_idx], type = "within") # NEW
+  ) %>% # NEW
+    mutate( # NEW
+      exon_row  = exons$row_idx[whippet_neg_idx[queryHits]], # NEW
+      junc_row  = junctions$row_idx[majiq_j_idx[subjectHits]], # NEW
+      exon_tool = exons$tool[whippet_neg_idx[queryHits]], # NEW
+      junc_tool = junctions$tool[majiq_j_idx[subjectHits]] # NEW
+    ) # NEW
+} # NEW
+
+if(length(whippet_neg_idx) > 0 && length(leaf_j_idx) > 0){ # NEW
+  within_leaf <- as.data.frame( # NEW
+    findOverlaps(e_gr[whippet_neg_idx], j_gr[leaf_j_idx], type = "within") # NEW
+  ) %>% # NEW
+    mutate( # NEW
+      exon_row  = exons$row_idx[whippet_neg_idx[queryHits]], # NEW
+      junc_row  = junctions$row_idx[leaf_j_idx[subjectHits]], # NEW
+      exon_tool = exons$tool[whippet_neg_idx[queryHits]], # NEW
+      junc_tool = junctions$tool[leaf_j_idx[subjectHits]] # NEW
+    ) # NEW
+} # NEW
+
+within_junctions <- bind_rows(within_majiq, within_leaf) # NEW
+# Junction row_idxs confirmed by a within-exon (may overlap with boundary_junc_idx)
+within_junc_idx  <- unique(within_junctions$junc_row) # NEW
+
 # 3. EVIDENCE AGGREGATION
 lgr$info("Aggregating evidence across tools...")
 evidence_list <- list()
 if(nrow(hits_j) > 0)  evidence_list[[1]] <- data.frame(idx = junctions$row_idx[hits_j$queryHits], other_tool = junctions$tool[hits_j$subjectHits])
 if(nrow(hits_ir) > 0) evidence_list[[2]] <- data.frame(idx = ir_events$row_idx[hits_ir$queryHits], other_tool = ir_events$tool[hits_ir$subjectHits])
 if(nrow(strict_junctions) > 0) evidence_list[[3]] <- data.frame(idx = junctions$row_idx[strict_junctions$queryHits], other_tool = strict_junctions$exon_tool)
+# Within-match: credit only the junction (the Whippet exon is the matching signal,
+# not a reported event) — mirrors the boundary-match convention in evidence_list[[3]]
+if(nrow(within_junctions) > 0){ # NEW
+  evidence_list[[4]] <- data.frame( # NEW
+    idx        = within_junctions$junc_row, # NEW
+    other_tool = within_junctions$exon_tool # NEW
+  ) # NEW 
+} # NEW
 if(nrow(ir_leaf_val) > 0) {
   evidence_list[[5]] <- data.frame(idx = ir_leaf_val$ir_row, other_tool = "Leafcutter")
   evidence_list[[6]] <- data.frame(idx = ir_leaf_val$lc_row, other_tool = ir_leaf_val$ir_tool)
@@ -109,8 +163,12 @@ consensus_matrix <- all_lsvs %>%
     gene_name = clean_paste(gene_name),
 
     # --- MAJIQ ---
+    # A junction may be labelled boundary_match, within_match, or both if
+    # it was independently validated by both mechanisms.
     majiq_feature_type = case_when(
         "Majiq" %in% tool ~ feature_type[tool == "Majiq"][1],
+        "Majiq" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)", # NEW
+        "Majiq" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)", # NEW
         "Majiq" %in% other_tool ~ "(boundary_match)",
         TRUE ~ NA_character_
     )[1],
@@ -118,6 +176,8 @@ consensus_matrix <- all_lsvs %>%
 	majiq_prob = clean_paste(prob[tool == "Majiq"]),
 
     # --- WHIPPET ---
+    # Whippet exons involved in within-matching are present in `tool` directly,
+    # so their actual feature_type is preserved by the first case_when branch.
     whippet_feature_type = case_when(
         "Whippet" %in% tool ~ feature_type[tool == "Whippet"][1],
         "Whippet" %in% other_tool ~ "(boundary_match)",
@@ -130,6 +190,8 @@ consensus_matrix <- all_lsvs %>%
     leafcutter_feature_type = case_when(
       "Leafcutter" %in% tool ~ feature_type[tool == "Leafcutter"][1],
       "Leafcutter" %in% other_tool & any(feature_type == "intron_retention") ~ "(IR_sign_match)",
+      "Leafcutter" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)", # NEW
+      "Leafcutter" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)", # NEW
       "Leafcutter" %in% other_tool ~ "(boundary_match)",
       TRUE ~ NA_character_
     )[1],

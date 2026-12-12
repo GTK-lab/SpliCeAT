@@ -91,6 +91,8 @@ rule whippet_delta:
 		"logs/whippet/delta_psi.log",
 	conda:
 		"../../../../envs/whippet.yaml",
+	# changed paths for dPSI calculation to fit directionality of the other tools 
 	shell:
 		"julia ${{WHIPPET_PATH}}/whippet-delta.jl "
-		"-a {params.a_list} -b {params.b_list} -o {params.out_prefix} > {log} 2>&1"
+		# change was applied in the following line, original commented after
+		"-a {params.b_list} -b {params.a_list} -o {params.out_prefix} > {log} 2>&1" # "-a {params.a_list} -b {params.b_list} -o {params.out_prefix} > {log} 2>&1"
