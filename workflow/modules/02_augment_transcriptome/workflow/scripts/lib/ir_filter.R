@@ -5,13 +5,13 @@
 # on real data are described in docs/intron_retention_filter.md; keep that page
 # in step with any change here. Needs GenomicRanges.
 
-IR_FILTER_MODES <- c("legacy", "strict", "annotation_aware")
+IR_FILTER_MODES <- c("legacy", "strict", "annotation_aware", "annotation_aware_per_intron")
 
 # Validate experiment.ir_filter_mode (NULL means the default, "legacy").
 check_ir_filter_mode <- function(mode) {
   if (is.null(mode)) mode <- "legacy"
   if (length(mode) != 1 || !mode %in% IR_FILTER_MODES) {
-    stop(sprintf("experiment.ir_filter_mode must be legacy, strict or annotation_aware; got '%s'",
+    stop(sprintf("experiment.ir_filter_mode must be legacy, strict, annotation_aware or annotation_aware_per_intron; got '%s'",
                  paste(mode, collapse = ",")))
   }
   mode
@@ -32,6 +32,8 @@ check_ir_filter_mode <- function(mode) {
 #                     exon (each exon of a GRangesList subject is tested)
 #   annotation_aware: as strict, ignoring reference introns whose whole span is
 #                     covered by annotated exons (same strand, all transcripts)
+#   annotation_aware_per_intron: flags as annotation_aware; support is then
+#                     checked per intron by unsupported_retained_intron_tx()
 flag_retained_intron_tx <- function(mode, st_exons_grl, ref_introns, ref_exons) {
   mode <- check_ir_filter_mode(mode)
   if (mode == "legacy") {
@@ -40,14 +42,15 @@ flag_retained_intron_tx <- function(mode, st_exons_grl, ref_introns, ref_exons) 
   }
   introns_to_check <- ref_introns
   n_excluded <- 0L
-  if (mode == "annotation_aware") {
+  if (mode %in% c("annotation_aware", "annotation_aware_per_intron")) {
     exonic_blocks <- GenomicRanges::reduce(ref_exons)
     covered <- IRanges::overlapsAny(ref_introns, exonic_blocks, type = "within")
     introns_to_check <- ref_introns[!covered]
     n_excluded <- sum(covered)
   }
   hits <- GenomicRanges::findOverlaps(introns_to_check, st_exons_grl, type = "within")
-  list(flagged = unique(names(st_exons_grl)[S4Vectors::subjectHits(hits)]), n_excluded = n_excluded)
+  list(flagged = unique(names(st_exons_grl)[S4Vectors::subjectHits(hits)]), n_excluded = n_excluded,
+       introns_checked = introns_to_check, hits = hits)
 }
 
 # StringTie transcripts with consensus intron-retention support: a consensus
@@ -55,4 +58,28 @@ flag_retained_intron_tx <- function(mode, st_exons_grl, ref_introns, ref_exons) 
 ir_supported_tx <- function(ir_consensus, st_exons_grl) {
   hits <- GenomicRanges::findOverlaps(ir_consensus, st_exons_grl, type = "within")
   unique(names(st_exons_grl)[S4Vectors::subjectHits(hits)])
+}
+
+# StringTie transcripts removed for unsupported intron retention.
+#   legacy, strict, annotation_aware: flagged transcripts minus those with ANY
+#     consensus IR inside ANY exon (one supported IR excuses the transcript).
+#   annotation_aware_per_intron: each (retained intron, transcript) pair is
+#     checked on its own. A pair is supported when a consensus IR event equals
+#     the retained intron (both ends within 1 bp, as for splice junctions). A
+#     transcript with any unsupported pair is removed.
+# Returns list(unsupported, flagged, n_excluded, n_pairs, n_unsupported_pairs).
+unsupported_retained_intron_tx <- function(mode, st_exons_grl, ref_introns, ref_exons, ir_consensus) {
+  mode <- check_ir_filter_mode(mode)
+  fl <- flag_retained_intron_tx(mode, st_exons_grl, ref_introns, ref_exons)
+  if (mode != "annotation_aware_per_intron") {
+    return(list(unsupported = setdiff(fl$flagged, ir_supported_tx(ir_consensus, st_exons_grl)),
+                flagged = fl$flagged, n_excluded = fl$n_excluded, n_pairs = NA_integer_,
+                n_unsupported_pairs = NA_integer_))
+  }
+  hits <- fl$hits
+  intron_supported <- IRanges::overlapsAny(fl$introns_checked, ir_consensus, type = "equal", maxgap = 1L)
+  pair_ok <- intron_supported[S4Vectors::queryHits(hits)]
+  pair_tx <- names(st_exons_grl)[S4Vectors::subjectHits(hits)]
+  list(unsupported = unique(pair_tx[!pair_ok]), flagged = fl$flagged, n_excluded = fl$n_excluded,
+       n_pairs = length(hits), n_unsupported_pairs = sum(!pair_ok))
 }

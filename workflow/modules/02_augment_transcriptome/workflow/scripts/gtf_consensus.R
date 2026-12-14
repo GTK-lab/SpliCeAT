@@ -156,24 +156,31 @@ lgr$info("FILTER: Splice Junction Validation Complete. Removed %d transcripts wi
 #                    span is exonic in some other annotated transcript
 #                    (alternative splice sites, annotated retained-intron
 #                    isoforms). Keeping such a stretch is not novel retention.
+#   annotation_aware_per_intron
+#                    as annotation_aware, but support is checked for each
+#                    retained intron: a consensus IR event must equal that
+#                    intron (1 bp tolerance). One supported IR no longer
+#                    excuses other retained introns of the same transcript.
 # The logic lives in lib/ir_filter.R (shared with the unit tests).
 snakemake@source("lib/ir_filter.R")
 ir_filter_mode <- check_ir_filter_mode(snakemake@params[["ir_filter_mode"]])
 lgr$info("FILTER: Intron retention filter mode: %s", ir_filter_mode)
 
 # case 1: transcripts that retain (or, in legacy mode, sit inside) a reference intron
-ir_flags <- flag_retained_intron_tx(ir_filter_mode, st_exons_grl, ref_introns, ref_exons)
-tx_skipping_ref_introns <- ir_flags$flagged
-if (ir_filter_mode == "annotation_aware") {
-    lgr$info("FILTER: annotation_aware: %d of %d reference introns are exonic in another annotated transcript and are not treated as retention.",
-             ir_flags$n_excluded, length(ref_introns))
+# case 2: consensus IR support (whole transcript, or per intron in
+#         annotation_aware_per_intron mode)
+ir_res <- unsupported_retained_intron_tx(ir_filter_mode, st_exons_grl, ref_introns, ref_exons, ir_consensus)
+tx_skipping_ref_introns <- ir_res$flagged
+if (ir_filter_mode %in% c("annotation_aware", "annotation_aware_per_intron")) {
+    lgr$info("FILTER: %s: %d of %d reference introns are exonic in another annotated transcript and are not treated as retention.",
+             ir_filter_mode, ir_res$n_excluded, length(ref_introns))
 }
 lgr$info("FILTER: %d StringTie transcripts flagged by the intron retention test.", length(tx_skipping_ref_introns))
-
-# case 2: intron retention in stringtie matched DS output
-tx_with_ir_support <- ir_supported_tx(ir_consensus, st_exons_grl)
-
-unsupported_ir_tx <- setdiff(tx_skipping_ref_introns, tx_with_ir_support) #case 1 minus case 2
+if (ir_filter_mode == "annotation_aware_per_intron") {
+    lgr$info("FILTER: annotation_aware_per_intron: %d (retained intron, transcript) pairs, %d without an equal consensus IR event.",
+             ir_res$n_pairs, ir_res$n_unsupported_pairs)
+}
+unsupported_ir_tx <- ir_res$unsupported
 lgr$info("FILTER: Intron Retention Validation Complete. Removed %d transcripts with unsupported intron retention events.", length(unsupported_ir_tx))
 
 # 3.1.3 Event is exon node (for gene_overlap input)

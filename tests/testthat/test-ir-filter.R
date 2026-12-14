@@ -82,7 +82,55 @@ test_that("consensus IR support is found within an exon, independent of mode", {
 test_that("the mode defaults to legacy and rejects unknown values", {
   expect_equal(check_ir_filter_mode(NULL), "legacy")
   expect_equal(check_ir_filter_mode("annotation_aware"), "annotation_aware")
-  expect_error(check_ir_filter_mode("Strict"), "must be legacy, strict or annotation_aware; got 'Strict'")
+  expect_error(check_ir_filter_mode("Strict"), "must be legacy, strict, annotation_aware or annotation_aware_per_intron; got 'Strict'")
   expect_error(check_ir_filter_mode(c("strict", "legacy")), "must be legacy")
   expect_error(flag_retained_intron_tx("loose", st_exons_grl, ref_introns, ref_exons), "got 'loose'")
+})
+
+# annotation_aware_per_intron: each retained intron needs its own IR support.
+#   gene E (+): RE1 exons 4000-4100, 4200-4300, 4400-4500
+#               (introns 4101-4199 and 4301-4399), neither exonic elsewhere
+#   S_two_retained keeps both of E's introns in one exon;
+#   S_one_retained keeps only 4101-4199
+pi_ref_exons   <- c(ref_exons, gr(c(4000, 4200, 4400), c(4100, 4300, 4500)))
+pi_ref_introns <- c(ref_introns, gr(c(4101, 4301), c(4199, 4399)))
+pi_st <- c(st_exons_grl, GRangesList(
+  S_two_retained = gr(4000, 4500),
+  S_one_retained = gr(c(4000, 4400), c(4300, 4500))
+))
+pi_unsupported <- function(mode, ir) {
+  sort(unsupported_retained_intron_tx(mode, pi_st, pi_ref_introns, pi_ref_exons, ir)$unsupported)
+}
+
+test_that("per-intron mode removes a transcript with one supported and one unsupported retained intron", {
+  ir <- gr(4101, 4199)  # supports only the first of E's introns
+  expect_false("S_two_retained" %in% pi_unsupported("annotation_aware", ir))  # whole-transcript excuse
+  expect_true("S_two_retained" %in% pi_unsupported("annotation_aware_per_intron", ir))
+  expect_false("S_one_retained" %in% pi_unsupported("annotation_aware_per_intron", ir))
+})
+
+test_that("per-intron mode keeps a transcript when every retained intron is supported, within 1 bp", {
+  ir <- gr(c(4102, 4301), c(4199, 4398))
+  expect_false(any(c("S_two_retained", "S_one_retained") %in% pi_unsupported("annotation_aware_per_intron", ir)))
+  off <- gr(c(4103, 4301), c(4199, 4399))  # 2 bp off: not the same intron
+  expect_true("S_two_retained" %in% pi_unsupported("annotation_aware_per_intron", off))
+})
+
+test_that("per-intron mode ignores introns that are exonic elsewhere, like annotation_aware", {
+  res <- unsupported_retained_intron_tx("annotation_aware_per_intron", pi_st, pi_ref_introns, pi_ref_exons, GRanges())
+  expect_false("S_keeps_annotated" %in% res$unsupported)
+  expect_true("S_retains_novel" %in% res$unsupported)
+  expect_equal(res$n_excluded, 1L)
+  expect_equal(res$n_pairs, 4L)        # B in S_retains_novel, E1+E2 in S_two_retained, E1 in S_one_retained
+  expect_equal(res$n_unsupported_pairs, 4L)
+  expect_equal(sort(res$flagged), sort(flag_retained_intron_tx("annotation_aware", pi_st, pi_ref_introns, pi_ref_exons)$flagged))
+})
+
+test_that("unsupported_retained_intron_tx matches flagged minus supported for the transcript-level modes", {
+  ir <- gr(1101, 1199)
+  for (mode in c("legacy", "strict", "annotation_aware")) {
+    expected <- setdiff(flag_retained_intron_tx(mode, pi_st, pi_ref_introns, pi_ref_exons)$flagged,
+                        ir_supported_tx(ir, pi_st))
+    expect_equal(sort(pi_unsupported(mode, ir)), sort(expected), info = mode)
+  }
 })
