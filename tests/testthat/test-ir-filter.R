@@ -82,7 +82,7 @@ test_that("consensus IR support is found within an exon, independent of mode", {
 test_that("the mode defaults to legacy and rejects unknown values", {
   expect_equal(check_ir_filter_mode(NULL), "legacy")
   expect_equal(check_ir_filter_mode("annotation_aware"), "annotation_aware")
-  expect_error(check_ir_filter_mode("Strict"), "must be legacy, strict, annotation_aware or annotation_aware_per_intron; got 'Strict'")
+  expect_error(check_ir_filter_mode("Strict"), "must be legacy, strict, annotation_aware, annotation_aware_per_intron or annotation_aware_per_region; got 'Strict'")
   expect_error(check_ir_filter_mode(c("strict", "legacy")), "must be legacy")
   expect_error(flag_retained_intron_tx("loose", st_exons_grl, ref_introns, ref_exons), "got 'loose'")
 })
@@ -133,4 +133,31 @@ test_that("unsupported_retained_intron_tx matches flagged minus supported for th
                         ir_supported_tx(ir, pi_st))
     expect_equal(sort(pi_unsupported(mode, ir)), sort(expected), info = mode)
   }
+})
+
+# annotation_aware_per_region: overlapping introns from alternative splice sites.
+#   gene F (+): RF1 exons 5000-5100, 5300-5400 (intron 5101-5299)
+#               RF2 exons 5000-5100, 5350-5400 (intron 5101-5349, alt. acceptor)
+#   neither intron is exonic elsewhere (RF2's 5300-5349 is intronic... in RF2 only,
+#   but exonic in RF1, so 5101-5349 is NOT wholly exonic and still counts).
+pr_ref_exons   <- c(pi_ref_exons, gr(c(5000, 5300), c(5100, 5400)), gr(c(5000, 5350), c(5100, 5400)))
+pr_ref_introns <- c(pi_ref_introns, gr(c(5101, 5101), c(5299, 5349)))
+pr_st <- c(pi_st, GRangesList(S_alt_site_retained = gr(5000, 5400)))
+pr_unsupported <- function(mode, ir) {
+  sort(unsupported_retained_intron_tx(mode, pr_st, pr_ref_introns, pr_ref_exons, ir)$unsupported)
+}
+
+test_that("per-region mode lets one IR support overlapping introns of one retained stretch", {
+  ir <- gr(5101, 5299)  # equals RF1's intron only
+  expect_true("S_alt_site_retained" %in% pr_unsupported("annotation_aware_per_intron", ir))
+  expect_false("S_alt_site_retained" %in% pr_unsupported("annotation_aware_per_region", ir))
+})
+
+test_that("per-region mode still needs support for each separate retained region", {
+  ir <- gr(4101, 4199)  # S_two_retained keeps two non-overlapping introns; only one supported
+  expect_true("S_two_retained" %in% pr_unsupported("annotation_aware_per_region", ir))
+  expect_false("S_one_retained" %in% pr_unsupported("annotation_aware_per_region", ir))
+  res <- unsupported_retained_intron_tx("annotation_aware_per_region", pr_st, pr_ref_introns, pr_ref_exons, ir)
+  expect_equal(res$n_regions, 5L)            # B; E1, E2; E1; F (two introns, one region)
+  expect_equal(res$n_unsupported_regions, 3L) # B, E2 in S_two_retained, F
 })

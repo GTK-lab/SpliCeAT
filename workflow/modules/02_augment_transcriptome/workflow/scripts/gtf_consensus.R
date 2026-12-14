@@ -161,6 +161,10 @@ lgr$info("FILTER: Splice Junction Validation Complete. Removed %d transcripts wi
 #                    retained intron: a consensus IR event must equal that
 #                    intron (1 bp tolerance). One supported IR no longer
 #                    excuses other retained introns of the same transcript.
+#   annotation_aware_per_region
+#                    as annotation_aware_per_intron, but overlapping retained
+#                    introns of a transcript (alternative splice sites) form
+#                    one region, supported by an IR equal to any of them.
 # The logic lives in lib/ir_filter.R (shared with the unit tests).
 snakemake@source("lib/ir_filter.R")
 ir_filter_mode <- check_ir_filter_mode(snakemake@params[["ir_filter_mode"]])
@@ -171,14 +175,18 @@ lgr$info("FILTER: Intron retention filter mode: %s", ir_filter_mode)
 #         annotation_aware_per_intron mode)
 ir_res <- unsupported_retained_intron_tx(ir_filter_mode, st_exons_grl, ref_introns, ref_exons, ir_consensus)
 tx_skipping_ref_introns <- ir_res$flagged
-if (ir_filter_mode %in% c("annotation_aware", "annotation_aware_per_intron")) {
+if (ir_filter_mode %in% c("annotation_aware", "annotation_aware_per_intron", "annotation_aware_per_region")) {
     lgr$info("FILTER: %s: %d of %d reference introns are exonic in another annotated transcript and are not treated as retention.",
              ir_filter_mode, ir_res$n_excluded, length(ref_introns))
 }
 lgr$info("FILTER: %d StringTie transcripts flagged by the intron retention test.", length(tx_skipping_ref_introns))
-if (ir_filter_mode == "annotation_aware_per_intron") {
-    lgr$info("FILTER: annotation_aware_per_intron: %d (retained intron, transcript) pairs, %d without an equal consensus IR event.",
-             ir_res$n_pairs, ir_res$n_unsupported_pairs)
+if (ir_filter_mode %in% c("annotation_aware_per_intron", "annotation_aware_per_region")) {
+    lgr$info("FILTER: %s: %d (retained intron, transcript) pairs, %d without an equal consensus IR event.",
+             ir_filter_mode, ir_res$n_pairs, ir_res$n_unsupported_pairs)
+}
+if (ir_filter_mode == "annotation_aware_per_region") {
+    lgr$info("FILTER: annotation_aware_per_region: %d retained regions, %d without support.",
+             ir_res$n_regions, ir_res$n_unsupported_regions)
 }
 unsupported_ir_tx <- ir_res$unsupported
 lgr$info("FILTER: Intron Retention Validation Complete. Removed %d transcripts with unsupported intron retention events.", length(unsupported_ir_tx))
