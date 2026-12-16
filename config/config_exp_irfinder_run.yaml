@@ -13,8 +13,10 @@ samples: "design.tsv"
 
 experiment:
   name: "spliceat_replication"
-  biotype: "protein_coding"
-  max_transcript_support_level: 3
+  biotype: "protein_coding" # biotype kept in the filtered annotation (StringTie guide); "" keeps all
+  transcript_biotype_filter: True # also require this biotype for transcripts; False: genes only
+  transcript_filter: "gencode_basic" # gencode_basic, gencode_primary or tsl
+  max_transcript_support_level: 3 # only used when transcript_filter is "tsl"
   strandedness: "reverse" # forward, reverse or none
   readlen: 150
   groups: [ "control", "treated" ]

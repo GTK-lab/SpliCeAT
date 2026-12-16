@@ -96,7 +96,10 @@ rule novelty_report:
 		build=config["ref"]["build"],
 		ensembl_release=config["ref"]["ensembl_release"],
 		biotype=config["experiment"].get("biotype", "NA"),
-		max_tsl=config["experiment"].get("max_transcript_support_level", "NA"),
+		transcript_biotype_filter=config["experiment"].get("transcript_biotype_filter", True),
+		transcript_filter=config["experiment"].get("transcript_filter", "gencode_basic"),
+		max_tsl=(config["experiment"].get("max_transcript_support_level", "NA")
+			if config["experiment"].get("transcript_filter", "gencode_basic") == "tsl" else "not used"),
 		reference_name=os.path.basename(gtf_file_path(filtered=False, gz=False)),
 	log:
 		"logs/novelty_report/novelty_report.log"

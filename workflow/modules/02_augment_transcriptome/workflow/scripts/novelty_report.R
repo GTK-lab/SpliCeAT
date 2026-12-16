@@ -354,6 +354,8 @@ info <- c(
   sprintf("reference_gtf\t%s", snakemake@params[["reference_name"]]),
   sprintf("event_overlap\t%s", if (use_granges) "True" else "False"),
   sprintf("biotype\t%s", snakemake@params[["biotype"]]),
+  sprintf("transcript_biotype_filter\t%s", snakemake@params[["transcript_biotype_filter"]]),
+  sprintf("transcript_filter\t%s", snakemake@params[["transcript_filter"]]),
   sprintf("max_transcript_support_level\t%s", snakemake@params[["max_tsl"]]),
   sprintf("%s\t%s", versions$key, versions$value),
   sprintf("stringtie_version\t%s", if (length(st_version)) st_version[1] else "not in merged GTF header"),
