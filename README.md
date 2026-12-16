@@ -60,6 +60,7 @@ Each module can be run seperately from its specific folder or from the master Sn
 ### Documentation
 Details of specific pipeline behaviour, including what changed in December 2026 and why:
 - [docs/reference_transcriptome.md](docs/reference_transcriptome.md): which transcripts the kallisto index contains, and how it is built
+- [docs/reference_match.md](docs/reference_match.md): why novel transcripts identical to a reference transcript are removed
 - [docs/gene_assignment.md](docs/gene_assignment.md): how each novel transcript is assigned to a gene in the t2g tables
 - [docs/de_analysis.md](docs/de_analysis.md): how kallisto output and the design reach sleuth
 - [tests/README.md](tests/README.md): unit tests (`bash tests/run_tests.sh`) and the regression check on a real dataset

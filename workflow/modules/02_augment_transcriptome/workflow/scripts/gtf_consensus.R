@@ -8,6 +8,7 @@ novel_gtf    <- snakemake@output[["novel_gtf"]]
 augmented_gtf          <- snakemake@output[["augmented_gtf"]]
 consensus_GTF_LSVs     <- snakemake@output[["validated_lsv_tsv"]]
 novel_tx_events_tsv    <- snakemake@output[["novel_tx_events"]]
+reference_matches_tsv  <- snakemake@output[["reference_matches"]]
 
 log_file               <- snakemake@log[[1]]
 
@@ -25,6 +26,9 @@ suppressMessages({
     library(data.table)
     library(dplyr)
 })
+
+# Exact intron-chain matching against the full reference (section 3.4)
+snakemake@source("lib/reference_match.R")
 
 # Remove ensembl version numbers and clean metadata columns for matching with LSV file
 clean_ids <- function(x) {
@@ -181,6 +185,20 @@ supported_by_truth <- unique(c(tx_with_sj_support, tx_with_ir_support, tx_with_e
 # 3.3 Combined filters to identify valid transcripts
 valid_tx_names <- intersect(supported_by_truth, setdiff(novel_st_tx_names, unsupported_tx_names))
 lgr$info(sprintf("FILTER: Overall Filtering Complete. %d transcripts contains at least one validated novel event.", length(valid_tx_names)))
+
+# 3.4 Remove "novel" transcripts that are identical to a reference transcript.
+# StringTie only knows the (filtered) guide, so an MSTRG transcript can have
+# exactly the intron chain of an annotated transcript the guide left out. Such
+# a transcript is not novel, and keeping it would put the same sequence in the
+# kallisto index twice. Compared against the FULL reference, by intron chain
+# (gffcompare "="); single-exon transcripts are never matched.
+# See lib/reference_match.R and docs/reference_match.md.
+ref_introns_by_tx <- GenomicFeatures::intronsByTranscript(ref_txdb, use.names = TRUE)
+reference_matches <- exact_reference_matches(st_introns_grl[valid_tx_names], ref_introns_by_tx)
+fwrite(reference_matches, reference_matches_tsv, sep = "\t")
+valid_tx_names <- setdiff(valid_tx_names, reference_matches$transcript_id)
+lgr$info(sprintf("FILTER: Removed %d transcripts whose intron chain is identical to a reference transcript (listed in %s). %d novel transcripts remain.",
+                 nrow(reference_matches), reference_matches_tsv, length(valid_tx_names)))
 
 
 # 4. EXPORT

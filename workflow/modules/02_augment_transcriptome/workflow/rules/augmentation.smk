@@ -68,7 +68,8 @@ rule gtf_consensus:
 		novel_gtf=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
 		augmented_gtf=os.path.join(AT_DIR,"augmented_transcriptome.gtf"),
 		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv"),
-		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
+		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv"),
+		reference_matches=os.path.join(AT_DIR,"novel_transcripts_matching_reference.tsv")
 	params:
 		overlap_type = config["experiment"].get("event_overlap", True)
 	log:
