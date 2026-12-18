@@ -8,6 +8,16 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **Novel transcripts identical to a reference transcript are removed**
+  (module 02). StringTie names every transcript missing from its filtered
+  guide `MSTRG`, so annotated transcripts the guide left out were reported
+  as novel, and would sit in the kallisto index twice. A novel transcript
+  whose intron chain equals that of any transcript in the full reference
+  is now dropped. On cortex this removes 28 of 304, exactly the
+  `false_novel` transcripts of the novelty report; the other 276 and their
+  gene assignments are unchanged. New output:
+  `novel_transcripts_matching_reference.tsv`. See
+  [docs/reference_match.md](docs/reference_match.md).
 - **kallisto index built from the full augmented GTF** (modules 00, 02).
   The index used to contain Ensembl CDS sequences, which have no UTRs and no
   non-coding transcripts. It now holds every transcript in

@@ -10,9 +10,10 @@
 # changes. Needs mamba, micromamba or conda on PATH.
 #
 # Groups:
-#   for_R          tests/testthat/test-gene-assignment.R (and test-ir-filter.R)
+#   for_R          tests/testthat/test-gene-assignment.R, test-reference-match.R (and test-ir-filter.R)
 #   sleuth         tests/testthat/test-sleuth-inputs.R
 #   genomic_utils  tests/test_transcript_sequences.sh
+#   base           tests/test_*.py (pytest; for the pipeline's Python scripts)
 set -euo pipefail
 unset CDPATH
 
@@ -53,6 +54,7 @@ PY
 ensure_env for_R r-testthat
 ensure_env sleuth r-testthat
 ensure_env genomic_utils
+ensure_env base pytest
 [ "${1:-}" = "--envs-only" ] && exit 0
 
 status=0
@@ -64,11 +66,21 @@ run_r_tests() {  # run_r_tests ENV FILE...
 		"$ENVS_DIR/$env/bin/Rscript" -e "res <- testthat::test_file('$f', reporter = 'summary', stop_on_failure = TRUE)" || status=1
 	done
 }
-run_r_tests for_R "$TESTS_DIR"/testthat/test-gene-assignment.R "$TESTS_DIR"/testthat/test-ir-filter.R
+run_r_tests for_R "$TESTS_DIR"/testthat/test-gene-assignment.R "$TESTS_DIR"/testthat/test-reference-match.R "$TESTS_DIR"/testthat/test-ir-filter.R
 run_r_tests sleuth "$TESTS_DIR"/testthat/test-sleuth-inputs.R
 
 echo "== test_transcript_sequences.sh  [env: genomic_utils]"
 PATH=$ENVS_DIR/genomic_utils/bin:$PATH bash "$TESTS_DIR/test_transcript_sequences.sh" || status=1
+
+# pytest files for the pipeline's Python scripts, run in the env those
+# scripts use (workflow/envs/base.yaml). Skipped when there are none.
+shopt -s nullglob
+py_tests=("$TESTS_DIR"/test_*.py)
+shopt -u nullglob
+if [ ${#py_tests[@]} -gt 0 ]; then
+	echo "== pytest: $(cd "$TESTS_DIR" && echo test_*.py)  [env: base]"
+	"$ENVS_DIR/base/bin/python" -m pytest -q -p no:cacheprovider "${py_tests[@]}" || status=1
+fi
 
 if [ "$status" -eq 0 ]; then echo "ALL TESTS PASSED"; else echo "SOME TESTS FAILED"; fi
 exit $status
