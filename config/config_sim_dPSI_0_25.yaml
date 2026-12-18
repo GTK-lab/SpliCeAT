@@ -15,7 +15,7 @@ experiment:
   name: "final_sim_run_dPSI_0_25"
   biotype: "protein_coding" # biotype kept in the filtered annotation (StringTie guide); "" keeps all
   transcript_biotype_filter: True # also require this biotype for transcripts; False: genes only
-  transcript_filter: "gencode_basic" # gencode_basic, gencode_primary or tsl
+  transcript_filter: "gencode_basic" # gencode_basic, gencode_primary (Ensembl release >= 113) or tsl
   max_transcript_support_level: 3 # only used when transcript_filter is "tsl"
   strandedness: "forward" # forward, reverse or none
   readlen: 100

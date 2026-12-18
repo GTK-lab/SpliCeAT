@@ -83,6 +83,8 @@ rule make_filtered_gff:
 		transcript_filter = config['experiment'].get('transcript_filter', 'gencode_basic'),
 		# only used when transcript_filter is "tsl"
 		max_support_level = config['experiment'].get('max_transcript_support_level'),
+		# named in the error message if no transcript passes the filter
+		ensembl_release = config['ref']['ensembl_release'],
 	output:
 		gff3_file_path(filtered=True,gz=False)
 	conda:
