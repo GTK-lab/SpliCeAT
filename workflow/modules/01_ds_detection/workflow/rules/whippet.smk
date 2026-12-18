@@ -82,8 +82,8 @@ rule whippet_delta:
 		grp2=expand(
 			os.path.join(WP_DIR,"quant/{sample}.psi.gz"),sample=annot[annot['group'] == GROUPS[1]]['sample_name'])
 	params:
-		a_list = lambda wildcards, input: ",".join(input.grp1),
-		b_list = lambda wildcards, input: ",".join(input.grp2),
+		grp1_list = lambda wildcards, input: ",".join(input.grp1),
+		grp2_list = lambda wildcards, input: ",".join(input.grp2),
 		out_prefix = os.path.join(WP_DIR, "whippet_delta_psi")
 	output:
 		os.path.join(WP_DIR,"whippet_delta_psi.diff.gz"),
@@ -91,6 +91,9 @@ rule whippet_delta:
 		"logs/whippet/delta_psi.log",
 	conda:
 		"../../../../envs/whippet.yaml",
+	# whippet-delta.jl reports dPSI as A minus B. The second group (GROUPS[1])
+	# goes in as A, so dPSI is GROUPS[1] - GROUPS[0], the same direction as
+	# MAJIQ, LeafCutter and IRFinder.
 	shell:
 		"julia ${{WHIPPET_PATH}}/whippet-delta.jl "
-		"-a {params.a_list} -b {params.b_list} -o {params.out_prefix} > {log} 2>&1"
+		"-a {params.grp2_list} -b {params.grp1_list} -o {params.out_prefix} > {log} 2>&1"

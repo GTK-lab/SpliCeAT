@@ -69,6 +69,10 @@ strict_junctions <- bind_rows(
 ) %>%
   distinct(queryHits, exon_tool)
 
+# Track which junction row_idxs were validated by Whippet boundary matching
+# (used later to distinguish boundary-only vs within-only vs both)
+boundary_junc_idx <- unique(junctions$row_idx[strict_junctions$queryHits[strict_junctions$exon_tool == "Whippet"]])
+
 # 2.3. IR vs Leafcutter Splice Junction
 lgr$info("Matching IR events against Leafcutter Splice Junctions...")
 leaf_j_idx <- which(junctions$tool == "Leafcutter")
@@ -82,12 +86,57 @@ if(length(leaf_j_idx) > 0){
 	filter(sign(ir_dpsi) != sign(lc_dpsi))
 } else { ir_leaf_val <- data.frame() }
 
+# 2.4. Whippet Exon Fully Within a Majiq/Leafcutter Junction, Opposite dPSI Sign
+# An exon whose full extent falls inside a junction span is treated as an
+# independent line of evidence alongside boundary matching (both match types may
+# apply to the same junction). All tools report dPSI as GROUPS[1] - GROUPS[0],
+# so a skipping change has the exon and the junction moving in opposite
+# directions: exon dPSI < 0 with junction dPSI > 0 (more skipping in GROUPS[1]),
+# or exon dPSI > 0 with junction dPSI < 0 (less skipping). Requiring opposite
+# signs counts both directions, so the result does not depend on group order,
+# and leaves out unrelated exons that only happen to sit inside a long junction.
+lgr$info("Matching Whippet exons contained within Majiq/Leafcutter junctions with opposite dPSI sign...")
+
+whippet_idx <- which(exons$tool == "Whippet")
+majiq_j_idx <- which(junctions$tool == "Majiq")
+
+within_opposite <- function(j_idx) {
+  if (length(whippet_idx) == 0 || length(j_idx) == 0) return(data.frame())
+  as.data.frame(findOverlaps(e_gr[whippet_idx], j_gr[j_idx], type = "within")) %>%
+    mutate(
+      exon_row  = exons$row_idx[whippet_idx[queryHits]],
+      junc_row  = junctions$row_idx[j_idx[subjectHits]],
+      exon_tool = exons$tool[whippet_idx[queryHits]],
+      junc_tool = junctions$tool[j_idx[subjectHits]],
+      exon_dpsi = exons$dpsi[whippet_idx[queryHits]],
+      junc_dpsi = junctions$dpsi[j_idx[subjectHits]]
+    ) %>%
+    filter(sign(exon_dpsi) * sign(junc_dpsi) == -1)
+}
+
+within_majiq <- within_opposite(majiq_j_idx)
+within_leaf  <- within_opposite(leaf_j_idx)
+
+within_junctions <- bind_rows(within_majiq, within_leaf)
+# Junction row_idxs confirmed by a within-exon (may overlap with boundary_junc_idx)
+within_junc_idx  <- unique(within_junctions$junc_row)
+lgr$info("Within-match: %d (exon, junction) pairs, %d with exon dPSI > 0; %d junctions credited.",
+         nrow(within_junctions), sum(within_junctions$exon_dpsi > 0), length(within_junc_idx))
+
 # 3. EVIDENCE AGGREGATION
 lgr$info("Aggregating evidence across tools...")
 evidence_list <- list()
 if(nrow(hits_j) > 0)  evidence_list[[1]] <- data.frame(idx = junctions$row_idx[hits_j$queryHits], other_tool = junctions$tool[hits_j$subjectHits])
 if(nrow(hits_ir) > 0) evidence_list[[2]] <- data.frame(idx = ir_events$row_idx[hits_ir$queryHits], other_tool = ir_events$tool[hits_ir$subjectHits])
 if(nrow(strict_junctions) > 0) evidence_list[[3]] <- data.frame(idx = junctions$row_idx[strict_junctions$queryHits], other_tool = strict_junctions$exon_tool)
+# Within-match: credit only the junction (the Whippet exon is the matching signal,
+# not a reported event) — mirrors the boundary-match convention in evidence_list[[3]]
+if(nrow(within_junctions) > 0){
+  evidence_list[[4]] <- data.frame(
+    idx        = within_junctions$junc_row,
+    other_tool = within_junctions$exon_tool
+  )
+}
 if(nrow(ir_leaf_val) > 0) {
   evidence_list[[5]] <- data.frame(idx = ir_leaf_val$ir_row, other_tool = "Leafcutter")
   evidence_list[[6]] <- data.frame(idx = ir_leaf_val$lc_row, other_tool = ir_leaf_val$ir_tool)
@@ -118,8 +167,12 @@ consensus_matrix <- all_lsvs %>%
 	majiq_prob = clean_paste(prob[tool == "Majiq"]),
 
     # --- WHIPPET ---
+    # A junction credited by Whippet is labelled boundary_match, within_match,
+    # or both if it was validated by both mechanisms.
     whippet_feature_type = case_when(
         "Whippet" %in% tool ~ feature_type[tool == "Whippet"][1],
+        "Whippet" %in% other_tool & any(row_idx %in% within_junc_idx) & any(row_idx %in% boundary_junc_idx) ~ "(boundary_match + within_match)",
+        "Whippet" %in% other_tool & any(row_idx %in% within_junc_idx) ~ "(within_match)",
         "Whippet" %in% other_tool ~ "(boundary_match)",
         TRUE ~ NA_character_
     )[1],
