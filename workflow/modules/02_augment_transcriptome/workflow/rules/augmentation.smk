@@ -67,7 +67,8 @@ rule gtf_consensus:
 	output:
 		novel_gtf=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
 		augmented_gtf=os.path.join(AT_DIR,"augmented_transcriptome.gtf"),
-		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv")
+		validated_lsv_tsv= os.path.join(ML_DIR, "consensus_gtf_LSV.tsv"),
+		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
 	params:
 		overlap_type = config["experiment"].get("event_overlap", True)
 	log:
@@ -84,10 +85,12 @@ rule gtf_consensus:
 rule collapse_transcripts:
 	input:
 		gtf_stringtie=os.path.join(ST_DIR,"stringtie_assembly.gtf"),
-		gtf_novel_only=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf")
+		gtf_novel_only=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
+		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv")
 	output:
 		uncollapsed=os.path.join(TM_DIR,"t2g_augment_uncollapsed.csv"),
-		collapsed=os.path.join(TM_DIR,"t2g_augment_collapsed.csv")
+		collapsed=os.path.join(TM_DIR,"t2g_augment_collapsed.csv"),
+		gene_assignment=os.path.join(TM_DIR,"novel_transcript_gene_assignment.tsv")
 	log:
 		"logs/collapse_transcripts.log"
 	conda:
@@ -100,21 +103,30 @@ rule collapse_transcripts:
 	script:
 		"../scripts/collapse_transcripts.R"
 
+# Transcript sequences for the kallisto index.
+# The index is built from the augmented GTF written by gtf_consensus (the full,
+# unfiltered Ensembl reference plus the kept novel transcripts), so the index
+# contains exactly the transcripts of the augmented transcriptome, full length
+# (UTRs included) and of every biotype. All sequences are extracted by gffread
+# from the same genome FASTA. See docs/reference_transcriptome.md.
+# (Before Dec 2026 the reference part was the Ensembl CDS FASTA: coding
+# sequence only, so no UTRs and no non-coding transcripts.)
 rule get_novel_sequence:
 	input:
-		os.path.join(AT_DIR,"consensus_novel_transcripts.gtf")
+		augmented_gtf=os.path.join(AT_DIR,"augmented_transcriptome.gtf"),
+		novel_gtf=os.path.join(AT_DIR,"consensus_novel_transcripts.gtf"),
+		genome=genome_file_path(gz=False,dna=True),
 	output:
 		novel=os.path.join(TM_DIR,"consensus_novel_transcripts.fa"),
 		merged=os.path.join(TM_DIR,"augmented_transcripts.fa")
 	log:
 		"logs/get_novel_sequence.log"
-	params:
-		genome=genome_file_path(gz=False,dna=True),
-		transcripts=genome_file_path(gz=False,dna=False),
 	conda:
 		"../../../../envs/genomic_utils.yaml"
 	threads:
-		4
+		1
+	params:
+		script=os.path.join(workflow.basedir, "scripts", "transcript_sequences.sh"),
 	shell:
-		"gffread -w {output.novel} -g {params.genome} {input} && "
-		"cat {params.transcripts} {output.novel} > {output.merged} 2>> {log}"
+		"bash {params.script} {input.genome} {input.novel_gtf} {input.augmented_gtf} "
+		"{output.novel} {output.merged} > {log} 2>&1"

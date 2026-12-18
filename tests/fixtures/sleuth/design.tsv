@@ -1,0 +1,7 @@
+sample_name	group	fq1	fq2	bam_file
+CTL_a	control	x	x	x
+ctl_b	control	x	x	x
+CTL_c	control	x	x	x
+trt_D	treated	x	x	x
+TRT_e	treated	x	x	x
+trt_F	treated	x	x	x

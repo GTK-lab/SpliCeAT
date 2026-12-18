@@ -1,0 +1,79 @@
+# Tests
+
+SpliCeAT has two kinds of tests. Both protect the rules fixed in December 2026
+(see [CHANGELOG.md](../CHANGELOG.md)), so that a later change cannot quietly
+undo one of them.
+
+| Kind | What it checks | Data | Runs |
+|---|---|---|---|
+| Unit tests (`tests/run_tests.sh`) | each rule's logic on small, hand-made cases | synthetic, in this repository | on every pull request (GitHub Actions) and locally |
+| Regression check (`tests/regression/`) | module 02 on a real dataset gives the recorded results | a complete earlier run, outside the repository | by hand, before merging changes to module 02 |
+
+## Unit tests
+
+```bash
+bash tests/run_tests.sh
+```
+
+The first run builds three conda environments under `tests/.envs/`, taking
+several minutes. Each comes from the pipeline's own environment file plus
+`r-testthat`, so the tests use the same packages as the pipeline. The
+environments are rebuilt automatically when those files change. The script
+needs `mamba`, `micromamba` or `conda` on `PATH`.
+
+| Test file | Environment | Covers |
+|---|---|---|
+| `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
+| `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
+| `test_*.py` | `base` | the pipeline's Python scripts, with pytest; any file matching this name is picked up |
+| `test_transcript_sequences.sh` | `genomic_utils` | transcript sequences for the kallisto index ([docs/reference_transcriptome.md](../docs/reference_transcriptome.md)) |
+
+The logic under test lives in small helper files that the pipeline scripts
+also use, so the tests and the pipeline run the same code:
+
+- `workflow/modules/02_augment_transcriptome/workflow/scripts/lib/`
+- `workflow/modules/03_de_analysis/workflow/scripts/lib/`
+- `workflow/modules/02_augment_transcriptome/workflow/scripts/transcript_sequences.sh`
+
+`testthat/helper-snakemake.R` provides a stand-in for Snakemake's
+`snakemake` object, so a whole pipeline script can be run in a test.
+
+### Fixtures
+
+`fixtures/sleuth/` holds six simulated samples quantified by kallisto, with
+mixed-case sample names, Ensembl-style IDs that carry header text and
+versions, and one MSTRG transcript. Rebuild it with
+`bash tests/fixtures/sleuth/make_fixture.sh`, with `kallisto` and `python3`
+on `PATH`. It is generated with a fixed random seed.
+
+## Regression check on a real dataset
+
+`tests/regression/module02_regression.sh` reruns `gtf_consensus`,
+`collapse_transcripts` and `get_novel_sequence` on the inputs of a complete
+earlier run, in a new work folder; the earlier run is never written to. It
+then compares summary metrics with a recorded file. The metrics are counts,
+plus checksums of the sorted transcript, event and gene-assignment lists, so
+a change in which transcripts are kept is caught even when the counts stay
+the same.
+
+```bash
+tests/regression/module02_regression.sh \
+    --source-results <results folder of a complete run> \
+    --config <config used for that run> \
+    --workdir <new empty folder> \
+    --expected tests/regression/expected/<dataset>.tsv
+```
+
+`--record` writes the metrics instead of comparing them. Use it to create
+the expectation for a new dataset, or to update one after an intended
+change, and explain the change in the commit. Extra snakemake arguments, for
+example `--conda-prefix`, go in the `SNAKEMAKE_EXTRA` environment variable.
+A run takes about 15 minutes and needs network access for biomaRt.
+
+Recorded expectations:
+
+| File | Dataset |
+|---|---|
+| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115 |
+
+The dataset itself is not in the repository; ask the lab for its location.
