@@ -12,8 +12,8 @@
 # Groups:
 #   for_R          tests/testthat/test-gene-assignment.R, test-reference-match.R (and test-ir-filter.R)
 #   sleuth         tests/testthat/test-sleuth-inputs.R
-#   genomic_utils  tests/test_transcript_sequences.sh
-#   base           tests/test_*.py (pytest; for the pipeline's Python scripts)
+#   genomic_utils  tests/test_transcript_sequences.sh, tests/test_filter_annotation.py
+#   base           the other tests/test_*.py (pytest; for the pipeline's Python scripts)
 set -euo pipefail
 unset CDPATH
 
@@ -53,7 +53,7 @@ PY
 
 ensure_env for_R r-testthat
 ensure_env sleuth r-testthat
-ensure_env genomic_utils
+ensure_env genomic_utils pytest
 ensure_env base pytest
 [ "${1:-}" = "--envs-only" ] && exit 0
 
@@ -73,12 +73,19 @@ echo "== test_transcript_sequences.sh  [env: genomic_utils]"
 PATH=$ENVS_DIR/genomic_utils/bin:$PATH bash "$TESTS_DIR/test_transcript_sequences.sh" || status=1
 
 # pytest files for the pipeline's Python scripts, run in the env those
-# scripts use (workflow/envs/base.yaml). Skipped when there are none.
+# scripts use: genomic_utils for the gffutils scripts listed here, base
+# (workflow/envs/base.yaml) for the rest. Skipped when there are none.
+gu_tests=("$TESTS_DIR"/test_filter_annotation.py)
+echo "== pytest: test_filter_annotation.py  [env: genomic_utils]"
+"$ENVS_DIR/genomic_utils/bin/python" -m pytest -q -p no:cacheprovider "${gu_tests[@]}" || status=1
 shopt -s nullglob
-py_tests=("$TESTS_DIR"/test_*.py)
+py_tests=()
+for f in "$TESTS_DIR"/test_*.py; do
+	[[ " ${gu_tests[*]} " == *" $f "* ]] || py_tests+=("$f")
+done
 shopt -u nullglob
 if [ ${#py_tests[@]} -gt 0 ]; then
-	echo "== pytest: $(cd "$TESTS_DIR" && echo test_*.py)  [env: base]"
+	echo "== pytest: $(for f in "${py_tests[@]}"; do basename "$f"; done | tr '\n' ' ') [env: base]"
 	"$ENVS_DIR/base/bin/python" -m pytest -q -p no:cacheprovider "${py_tests[@]}" || status=1
 fi
 
