@@ -101,7 +101,7 @@ An example experiment design file is in `config/design.tsv`
 - Each of the underlying tools can be skipped by specifying `activate: False`.
 - The absolute path of the pipeline must be specified by the user
 - In order to run majiq you must provide the location of a **valid majiq license file**
-- `ir_filter_mode` (`legacy`, `strict`, `annotation_aware`, `annotation_aware_per_intron` or `annotation_aware_per_region`; default `legacy`) sets how novel transcripts with an unsupported retained intron are removed. See [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
+- `ir_filter_mode` (`legacy`, `strict`, `annotation_aware`, `annotation_aware_per_intron` or `annotation_aware_per_region`; default `annotation_aware_per_region`) sets how novel transcripts with an unsupported retained intron are removed. See [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
 - The default mode of tool consensus is set to check for event level overlapping. Set `event_overlap: False` to obtain gene level overlap between splicing event detection tools.
 - The absolute path of the results directory can be specified by the user, if no input is provided, results will be stored in the pipeline directory.
 

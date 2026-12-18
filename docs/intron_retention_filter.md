@@ -6,13 +6,13 @@ reference intron without support** from the splicing tools. This page
 describes the five ways the filter can work, set by
 `experiment.ir_filter_mode` in the config, and why the setting exists.
 
-**Status (December 2026):** the default is `legacy`, which reproduces earlier
-results exactly. The `annotation_aware` family is preferred over `strict`.
+**Status (December 2026):** the default is `annotation_aware_per_region`.
 In the simulation benchmark (180 planted novel transcripts, three read draws),
 `annotation_aware` and `annotation_aware_per_region` lost no planted
-transcript, and `annotation_aware_per_region` is the candidate default. The
-default stays `legacy` until that choice is made (see "Checking a mode"
-below). To change mode, set:
+transcript, and `annotation_aware_per_region` also requires each retained
+region to be supported, not just one per transcript. Until December 2026 the
+default was `legacy`, which reproduces earlier results exactly. To choose a
+mode, set:
 
 ```yaml
 experiment:
@@ -21,7 +21,8 @@ experiment:
 ```
 
 Changing it reruns `gtf_consensus` and everything after it in modules 02 and
-03. To roll back, set it to `legacy`; nothing else needs to be reverted.
+03. To reproduce results from before the change, set it to `legacy`;
+nothing else needs to be reverted.
 
 ## Where the filter sits
 
@@ -53,11 +54,11 @@ through the whole intron.
 
 | Mode | A transcript is flagged when… | Cortex novel transcripts kept | … with the exact-match check |
 |---|---|---|---|
-| `legacy` (default) | **all** of its exons lie inside one reference intron (the whole transcript is intronic) | 304 | 276 |
+| `legacy` | **all** of its exons lie inside one reference intron (the whole transcript is intronic) | 304 | 276 |
 | `strict` | a reference intron, from any annotated transcript, lies entirely **within** one of its exons | 218 (86 fewer) | 199 |
 | `annotation_aware` | as `strict`, but only for reference introns that are **not** exonic in any other annotated transcript of the same strand | 246 (58 fewer) | 219 |
 | `annotation_aware_per_intron` | flagged as `annotation_aware`; support checked for each retained intron | 235 (69 fewer) | 208 |
-| `annotation_aware_per_region` | flagged as `annotation_aware`; support checked for each retained region (overlapping retained introns merged) | 237 (67 fewer) | 210 |
+| `annotation_aware_per_region` (default) | flagged as `annotation_aware`; support checked for each retained region (overlapping retained introns merged) | 237 (67 fewer) | 210 |
 
 The last column is the current pipeline. It includes the removal of novel
 transcripts identical to a reference transcript
@@ -176,7 +177,7 @@ lab's copy of the cortex results, not in this repository.
 
 ## Checking a mode
 
-Before changing the default, look at a sample of removed
+Before choosing a different mode, look at a sample of removed
 transcripts in a genome browser, with the BAMs, the reference annotation and
 the StringTie assembly loaded:
 
@@ -200,7 +201,7 @@ the StringTie assembly loaded:
 - The filter logic is in `scripts/lib/ir_filter.R`, called from section 3.1.2
   of `gtf_consensus.R`, and tested by `tests/testthat/test-ir-filter.R`, with
   one hand-made transcript per case. The rule passes the mode
-  as `params.ir_filter_mode`, defaulting to `legacy` when the key is absent
+  as `params.ir_filter_mode`, defaulting to `annotation_aware_per_region` when the key is absent
   from the config. Any other value stops the run with an error.
 - `unsupported_retained_intron_tx()` in the same file returns the removed
   transcripts for every mode. The per-intron and per-region support checks

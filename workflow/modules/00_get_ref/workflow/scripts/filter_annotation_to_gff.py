@@ -16,7 +16,7 @@ if isinstance(tx_biotype_filter, str):
 #   gencode_basic   (default) transcripts with the Ensembl "gencode_basic" tag
 #                   (called "basic" before Ensembl release 113; both are accepted)
 #   gencode_primary transcripts with the "gencode_primary" tag (about one per gene;
-#                   the tag exists from Ensembl release 113)
+#                   the tag exists from Ensembl release 114)
 #   tsl             transcript support level <= max_transcript_support_level
 tx_filter = str(snakemake.params.get("transcript_filter") or "gencode_basic").strip().lower()
 if tx_filter not in ("gencode_basic", "gencode_primary", "tsl"):
@@ -72,4 +72,4 @@ if n_tx == 0:
 		f"No transcript passed the annotation filter (transcript_filter={tx_filter}, biotype={biotype!r}, "
 		f"transcript_biotype_filter={tx_biotype_filter}, Ensembl release {ensembl_release}). "
 		"Check that the release has the tags or TSL values this filter needs "
-		"(gencode_primary needs release 113 or later).")
+		"(gencode_primary needs release 114 or later).")

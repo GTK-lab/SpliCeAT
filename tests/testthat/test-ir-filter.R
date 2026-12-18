@@ -79,8 +79,8 @@ test_that("consensus IR support is found within an exon, independent of mode", {
   }
 })
 
-test_that("the mode defaults to legacy and rejects unknown values", {
-  expect_equal(check_ir_filter_mode(NULL), "legacy")
+test_that("the mode defaults to annotation_aware_per_region and rejects unknown values", {
+  expect_equal(check_ir_filter_mode(NULL), "annotation_aware_per_region")
   expect_equal(check_ir_filter_mode("annotation_aware"), "annotation_aware")
   expect_error(check_ir_filter_mode("Strict"), "must be legacy, strict, annotation_aware, annotation_aware_per_intron or annotation_aware_per_region; got 'Strict'")
   expect_error(check_ir_filter_mode(c("strict", "legacy")), "must be legacy")

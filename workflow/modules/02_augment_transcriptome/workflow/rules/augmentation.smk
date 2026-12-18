@@ -76,7 +76,7 @@ rule gtf_consensus:
 		# how transcripts with an unsupported retained intron are filtered:
 		# legacy | strict | annotation_aware | annotation_aware_per_intron |
 		# annotation_aware_per_region. See docs/intron_retention_filter.md
-		ir_filter_mode = config["experiment"].get("ir_filter_mode", "legacy")
+		ir_filter_mode = config["experiment"].get("ir_filter_mode", "annotation_aware_per_region")
 	log:
 		"logs/gtf_consensus.log"
 	conda:

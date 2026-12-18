@@ -8,9 +8,10 @@
 IR_FILTER_MODES <- c("legacy", "strict", "annotation_aware", "annotation_aware_per_intron",
                      "annotation_aware_per_region")
 
-# Validate experiment.ir_filter_mode (NULL means the default, "legacy").
+# Validate experiment.ir_filter_mode (NULL means the default,
+# "annotation_aware_per_region").
 check_ir_filter_mode <- function(mode) {
-  if (is.null(mode)) mode <- "legacy"
+  if (is.null(mode)) mode <- "annotation_aware_per_region"
   if (length(mode) != 1 || !mode %in% IR_FILTER_MODES) {
     stop(sprintf("experiment.ir_filter_mode must be legacy, strict, annotation_aware, annotation_aware_per_intron or annotation_aware_per_region; got '%s'",
                  paste(mode, collapse = ",")))

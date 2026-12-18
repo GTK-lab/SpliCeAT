@@ -8,15 +8,30 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **The default `experiment.ir_filter_mode` is now
+  `annotation_aware_per_region`** (module 02), set in every config. A novel
+  transcript that retains a reference intron is removed unless each retained
+  region has an equal consensus IR event; introns that are exonic in another
+  annotated transcript are not counted as retained. On cortex, with the
+  exact-match check, 210 novel transcripts are kept instead of 276. In the
+  simulation benchmark it lost no planted transcript. Set the key to `legacy`
+  to reproduce earlier results. See
+  [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
+
 - **StringTie guide defaults to GENCODE Basic** (module 00; results from
   module 01 on). The filtered annotation (StringTie's guide, also read by
   LeafCutter, MAJIQ and Whippet) used to keep transcripts with TSL ≤ 3. It
   now keeps protein_coding transcripts of protein_coding genes tagged
   GENCODE Basic (`gencode_basic`, or `basic` before Ensembl 113): 45,065
-  transcripts on cortex against 38,194 (human: 186k against 53k). On
-  cortex, with only StringTie on the new guide, final false novels (novel
-  transcripts identical to an annotated one) fall from 28 to 6; 24 of the
-  28 had TSL > 3 or no TSL. New config keys `transcript_filter`
+  transcripts on cortex against 38,194 (human: 186k against 53k). Cortex
+  final false novels (novel transcripts identical to an annotated one),
+  measured before #9 removed them: 28 → 6 with only StringTie on the new
+  guide (LeafCutter, MAJIQ and Whippet outputs from the TSL ≤ 3 guide held
+  fixed); 28 → 8 when module 01 onward was rerun on the new guide, but
+  together with #7 (per-region IR mode) and #8, so not this change alone.
+  24 of the 28 had TSL > 3 or no TSL. Since #9, a run reports none of these
+  either way; the guide now decides how many StringTie assembles and what
+  the DS tools see. New config keys `transcript_filter`
   (`gencode_basic`, `gencode_primary` or `tsl`) and
   `transcript_biotype_filter`; `transcript_filter: tsl` restores the old
   guide. The filter now stops with an error if no transcript passes.
@@ -54,14 +69,14 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 - **New setting `experiment.ir_filter_mode`** (module 02). It chooses how
   novel transcripts with an unsupported retained intron are removed. The
-  default, `legacy`, keeps earlier behaviour and output. Of the 304 cortex
+  default was `legacy`, which keeps earlier behaviour and output. Of the 304 cortex
   novel transcripts, `strict` keeps 218, `annotation_aware` 246,
   `annotation_aware_per_region` 237 and `annotation_aware_per_intron` 235.
   With the exact-match check also applied, the counts are 276 (`legacy`),
   199, 219, 210 and 208.
   The last two check intron-retention support for each retained intron or
   region, not once per transcript. `annotation_aware_per_region` is the
-  candidate default, but the default stays `legacy` for now. See
+  default (see the entry above). See
   [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
 
 - **sleuth no longer modifies kallisto's `abundance.h5`** (module 03). The
