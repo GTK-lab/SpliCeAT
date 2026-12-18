@@ -48,10 +48,28 @@ e_gr  <- GRanges(exons$chr, IRanges(exons$start, exons$end), exons$strand)
 ir_gr <- GRanges(ir_events$chr, IRanges(ir_events$start, ir_events$end), ir_events$strand)
 
 # 2. MATCHING LOGIC (maxgap=1)
-# 2.1. Range Matching -> J-vs-J and IR-vs-IR
+# 2.1. Range Matching -> J-vs-J and IR-vs-IR, Same dPSI Sign
+# Two tools reporting the same junction (MAJIQ vs LeafCutter) or the same
+# retained intron (MAJIQ IR vs IRFinder vs Whippet RI) measure the same event,
+# and all report dPSI as GROUPS[1] - GROUPS[0], so they support each other only
+# if they agree on its direction. A pair with opposite signs is a contradiction,
+# not support: its mutual support is dropped (either row can still be supported
+# by other matches). Missing dPSI counts as disagreement.
+same_sign_hits <- function(gr, events, kind) {
+  hits <- as.data.frame(findOverlaps(gr, gr, type = "equal", maxgap = 1)) %>%
+    filter(queryHits != subjectHits) %>%
+    mutate(same_sign = sign(events$dpsi[queryHits]) == sign(events$dpsi[subjectHits]),
+           same_sign = !is.na(same_sign) & same_sign)
+  # each unordered pair appears twice (q, s) and (s, q): count it once
+  pairs <- hits %>% filter(queryHits < subjectHits,
+                           events$tool[queryHits] != events$tool[subjectHits])
+  lgr$info("%s matches: %d cross-tool pairs, %d dropped for opposite dPSI sign.",
+           kind, nrow(pairs), sum(!pairs$same_sign))
+  hits %>% filter(same_sign) %>% select(queryHits, subjectHits)
+}
 lgr$info("Direct Range matching...")
-hits_j  <- as.data.frame(findOverlaps(j_gr, j_gr, type="equal", maxgap=1)) %>% filter(queryHits != subjectHits)
-hits_ir <- as.data.frame(findOverlaps(ir_gr, ir_gr, type="equal", maxgap=1)) %>% filter(queryHits != subjectHits)
+hits_j  <- same_sign_hits(j_gr,  junctions, "Junction-junction")
+hits_ir <- same_sign_hits(ir_gr, ir_events, "IR-IR")
 
 # 2.2. Boundary Handshakes -> for Junctions flanked by Exons
 lgr$info("Boundary Matching...")
