@@ -51,13 +51,20 @@ A StringTie transcript is kept only if all three of these hold:
 Here a transcript "retains" a reference intron when one of its exons runs
 through the whole intron.
 
-| Mode | A transcript is flagged when… | Cortex result (novel transcripts kept) |
-|---|---|---|
-| `legacy` (default) | **all** of its exons lie inside one reference intron (the whole transcript is intronic) | 304 |
-| `strict` | a reference intron, from any annotated transcript, lies entirely **within** one of its exons | 218 (86 fewer) |
-| `annotation_aware` | as `strict`, but only for reference introns that are **not** exonic in any other annotated transcript of the same strand | 246 (58 fewer) |
-| `annotation_aware_per_intron` | flagged as `annotation_aware`; support checked for each retained intron | 235 (69 fewer) |
-| `annotation_aware_per_region` | flagged as `annotation_aware`; support checked for each retained region (overlapping retained introns merged) | 237 (67 fewer) |
+| Mode | A transcript is flagged when… | Cortex novel transcripts kept | … with the exact-match check |
+|---|---|---|---|
+| `legacy` (default) | **all** of its exons lie inside one reference intron (the whole transcript is intronic) | 304 | 276 |
+| `strict` | a reference intron, from any annotated transcript, lies entirely **within** one of its exons | 218 (86 fewer) | 199 |
+| `annotation_aware` | as `strict`, but only for reference introns that are **not** exonic in any other annotated transcript of the same strand | 246 (58 fewer) | 219 |
+| `annotation_aware_per_intron` | flagged as `annotation_aware`; support checked for each retained intron | 235 (69 fewer) | 208 |
+| `annotation_aware_per_region` | flagged as `annotation_aware`; support checked for each retained region (overlapping retained introns merged) | 237 (67 fewer) | 210 |
+
+The last column is the current pipeline. It includes the removal of novel
+transcripts identical to a reference transcript
+([reference_match.md](reference_match.md)), which runs after this filter
+and only removes transcripts: 28 in `legacy`, 27 in each `annotation_aware`
+mode, 19 in `strict`. The counts in the rest of this page were measured
+before that check was added.
 
 ### `legacy`
 

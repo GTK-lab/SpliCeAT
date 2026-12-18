@@ -44,6 +44,8 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   default, `legacy`, keeps earlier behaviour and output. Of the 304 cortex
   novel transcripts, `strict` keeps 218, `annotation_aware` 246,
   `annotation_aware_per_region` 237 and `annotation_aware_per_intron` 235.
+  With the exact-match check also applied, the counts are 276 (`legacy`),
+  199, 219, 210 and 208.
   The last two check intron-retention support for each retained intron or
   region, not once per transcript. `annotation_aware_per_region` is the
   candidate default, but the default stays `legacy` for now. See
