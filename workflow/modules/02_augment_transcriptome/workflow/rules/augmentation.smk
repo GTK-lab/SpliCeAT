@@ -73,7 +73,8 @@ rule gtf_consensus:
 		overlap_type = config["experiment"].get("event_overlap", True),
 		species = config["ref"]["species"],
 		# how transcripts with an unsupported retained intron are filtered:
-		# legacy | strict | annotation_aware. See docs/intron_retention_filter.md
+		# legacy | strict | annotation_aware | annotation_aware_per_intron |
+		# annotation_aware_per_region. See docs/intron_retention_filter.md
 		ir_filter_mode = config["experiment"].get("ir_filter_mode", "legacy")
 	log:
 		"logs/gtf_consensus.log"

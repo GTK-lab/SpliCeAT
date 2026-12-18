@@ -74,6 +74,6 @@ Recorded expectations:
 
 | File | Dataset |
 |---|---|
-| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115; recorded with `--extra-ir-modes "strict annotation_aware"`, so pass that option when checking against it |
+| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115; recorded with `--extra-ir-modes "strict annotation_aware annotation_aware_per_intron annotation_aware_per_region"`, so pass that option when checking against it |
 
 The dataset itself is not in the repository; ask the lab for its location.
