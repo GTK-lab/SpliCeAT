@@ -86,45 +86,42 @@ if(length(leaf_j_idx) > 0){
 	filter(sign(ir_dpsi) != sign(lc_dpsi))
 } else { ir_leaf_val <- data.frame() }
 
-# 2.4. Whippet Exon (dpsi < 0) Fully Within Majiq/Leafcutter Junctions
-# A skipped exon (negative dPSI) whose full extent falls inside a junction span
-# is treated as an independent line of evidence alongside boundary matching —
-# both match types may apply to the same junction simultaneously.
-lgr$info("Matching Whippet exons (dpsi < 0) contained within Majiq/Leafcutter junctions...")
+# 2.4. Whippet Exon Fully Within a Majiq/Leafcutter Junction, Opposite dPSI Sign
+# An exon whose full extent falls inside a junction span is treated as an
+# independent line of evidence alongside boundary matching (both match types may
+# apply to the same junction). All tools report dPSI as GROUPS[1] - GROUPS[0],
+# so a skipping change has the exon and the junction moving in opposite
+# directions: exon dPSI < 0 with junction dPSI > 0 (more skipping in GROUPS[1]),
+# or exon dPSI > 0 with junction dPSI < 0 (less skipping). Requiring opposite
+# signs counts both directions, so the result does not depend on group order,
+# and leaves out unrelated exons that only happen to sit inside a long junction.
+lgr$info("Matching Whippet exons contained within Majiq/Leafcutter junctions with opposite dPSI sign...")
 
-whippet_neg_idx <- which(exons$tool == "Whippet" & exons$dpsi < 0)
-majiq_j_idx     <- which(junctions$tool == "Majiq")
+whippet_idx <- which(exons$tool == "Whippet")
+majiq_j_idx <- which(junctions$tool == "Majiq")
 
-within_majiq <- data.frame()
-within_leaf  <- data.frame()
-
-if(length(whippet_neg_idx) > 0 && length(majiq_j_idx) > 0){
-  within_majiq <- as.data.frame(
-    findOverlaps(e_gr[whippet_neg_idx], j_gr[majiq_j_idx], type = "within")
-  ) %>%
+within_opposite <- function(j_idx) {
+  if (length(whippet_idx) == 0 || length(j_idx) == 0) return(data.frame())
+  as.data.frame(findOverlaps(e_gr[whippet_idx], j_gr[j_idx], type = "within")) %>%
     mutate(
-      exon_row  = exons$row_idx[whippet_neg_idx[queryHits]],
-      junc_row  = junctions$row_idx[majiq_j_idx[subjectHits]],
-      exon_tool = exons$tool[whippet_neg_idx[queryHits]],
-      junc_tool = junctions$tool[majiq_j_idx[subjectHits]]
-    )
+      exon_row  = exons$row_idx[whippet_idx[queryHits]],
+      junc_row  = junctions$row_idx[j_idx[subjectHits]],
+      exon_tool = exons$tool[whippet_idx[queryHits]],
+      junc_tool = junctions$tool[j_idx[subjectHits]],
+      exon_dpsi = exons$dpsi[whippet_idx[queryHits]],
+      junc_dpsi = junctions$dpsi[j_idx[subjectHits]]
+    ) %>%
+    filter(sign(exon_dpsi) * sign(junc_dpsi) == -1)
 }
 
-if(length(whippet_neg_idx) > 0 && length(leaf_j_idx) > 0){
-  within_leaf <- as.data.frame(
-    findOverlaps(e_gr[whippet_neg_idx], j_gr[leaf_j_idx], type = "within")
-  ) %>%
-    mutate(
-      exon_row  = exons$row_idx[whippet_neg_idx[queryHits]],
-      junc_row  = junctions$row_idx[leaf_j_idx[subjectHits]],
-      exon_tool = exons$tool[whippet_neg_idx[queryHits]],
-      junc_tool = junctions$tool[leaf_j_idx[subjectHits]]
-    )
-}
+within_majiq <- within_opposite(majiq_j_idx)
+within_leaf  <- within_opposite(leaf_j_idx)
 
 within_junctions <- bind_rows(within_majiq, within_leaf)
 # Junction row_idxs confirmed by a within-exon (may overlap with boundary_junc_idx)
 within_junc_idx  <- unique(within_junctions$junc_row)
+lgr$info("Within-match: %d (exon, junction) pairs, %d with exon dPSI > 0; %d junctions credited.",
+         nrow(within_junctions), sum(within_junctions$exon_dpsi > 0), length(within_junc_idx))
 
 # 3. EVIDENCE AGGREGATION
 lgr$info("Aggregating evidence across tools...")
