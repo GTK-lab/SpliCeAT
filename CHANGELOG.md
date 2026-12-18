@@ -8,6 +8,16 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **The default `experiment.ir_filter_mode` is now
+  `annotation_aware_per_region`** (module 02), set in every config. A novel
+  transcript that retains a reference intron is removed unless each retained
+  region has an equal consensus IR event; introns that are exonic in another
+  annotated transcript are not counted as retained. On cortex, with the
+  exact-match check, 210 novel transcripts are kept instead of 276. In the
+  simulation benchmark it lost no planted transcript. Set the key to `legacy`
+  to reproduce earlier results. See
+  [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
+
 - **Novel transcripts identical to a reference transcript are removed**
   (module 02). StringTie names every transcript missing from its filtered
   guide `MSTRG`, so annotated transcripts the guide left out were reported
@@ -41,14 +51,14 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 - **New setting `experiment.ir_filter_mode`** (module 02). It chooses how
   novel transcripts with an unsupported retained intron are removed. The
-  default, `legacy`, keeps earlier behaviour and output. Of the 304 cortex
+  default was `legacy`, which keeps earlier behaviour and output. Of the 304 cortex
   novel transcripts, `strict` keeps 218, `annotation_aware` 246,
   `annotation_aware_per_region` 237 and `annotation_aware_per_intron` 235.
   With the exact-match check also applied, the counts are 276 (`legacy`),
   199, 219, 210 and 208.
   The last two check intron-retention support for each retained intron or
   region, not once per transcript. `annotation_aware_per_region` is the
-  candidate default, but the default stays `legacy` for now. See
+  default (see the entry above). See
   [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
 
 - **sleuth no longer modifies kallisto's `abundance.h5`** (module 03). The

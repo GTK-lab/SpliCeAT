@@ -146,7 +146,7 @@ lgr$info("FILTER: Splice Junction Validation Complete. Removed %d transcripts wi
 # set by config experiment.ir_filter_mode (full description, rationale and
 # cortex numbers: docs/intron_retention_filter.md):
 #
-#   legacy           (default) the original test: ALL exons of a StringTie
+#   legacy           the original test: ALL exons of a StringTie
 #                    transcript lie inside one reference intron (a wholly
 #                    intronic transcript). This is not a retention test. On
 #                    the cortex IRFinder run every transcript it flags is
@@ -165,7 +165,7 @@ lgr$info("FILTER: Splice Junction Validation Complete. Removed %d transcripts wi
 #                    retained intron: a consensus IR event must equal that
 #                    intron (1 bp tolerance). One supported IR no longer
 #                    excuses other retained introns of the same transcript.
-#   annotation_aware_per_region
+#   annotation_aware_per_region (default)
 #                    as annotation_aware_per_intron, but overlapping retained
 #                    introns of a transcript (alternative splice sites) form
 #                    one region, supported by an IR equal to any of them.
