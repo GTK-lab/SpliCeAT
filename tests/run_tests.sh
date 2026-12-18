@@ -10,7 +10,7 @@
 # changes. Needs mamba, micromamba or conda on PATH.
 #
 # Groups:
-#   for_R          tests/testthat/test-gene-assignment.R (and test-ir-filter.R)
+#   for_R          tests/testthat/test-gene-assignment.R, test-reference-match.R (and test-ir-filter.R)
 #   sleuth         tests/testthat/test-sleuth-inputs.R
 #   genomic_utils  tests/test_transcript_sequences.sh
 #   base           tests/test_*.py (pytest; for the pipeline's Python scripts)
@@ -66,7 +66,7 @@ run_r_tests() {  # run_r_tests ENV FILE...
 		"$ENVS_DIR/$env/bin/Rscript" -e "res <- testthat::test_file('$f', reporter = 'summary', stop_on_failure = TRUE)" || status=1
 	done
 }
-run_r_tests for_R "$TESTS_DIR"/testthat/test-gene-assignment.R "$TESTS_DIR"/testthat/test-ir-filter.R
+run_r_tests for_R "$TESTS_DIR"/testthat/test-gene-assignment.R "$TESTS_DIR"/testthat/test-reference-match.R "$TESTS_DIR"/testthat/test-ir-filter.R
 run_r_tests sleuth "$TESTS_DIR"/testthat/test-sleuth-inputs.R
 
 echo "== test_transcript_sequences.sh  [env: genomic_utils]"

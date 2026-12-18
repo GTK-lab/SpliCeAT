@@ -23,6 +23,7 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 
 | Test file | Environment | Covers |
 |---|---|---|
+| `testthat/test-reference-match.R` | `for_R` | removal of novel transcripts identical to a reference transcript ([docs/reference_match.md](../docs/reference_match.md)) |
 | `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
 | `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
 | `test_*.py` | `base` | the pipeline's Python scripts, with pytest; any file matching this name is picked up |
