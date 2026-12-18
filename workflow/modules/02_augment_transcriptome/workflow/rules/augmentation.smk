@@ -71,13 +71,16 @@ rule gtf_consensus:
 		novel_tx_events=os.path.join(AT_DIR,"novel_transcript_events.tsv"),
 		reference_matches=os.path.join(AT_DIR,"novel_transcripts_matching_reference.tsv")
 	params:
-		overlap_type = config["experiment"].get("event_overlap", True)
+		overlap_type = config["experiment"].get("event_overlap", True),
+		species = config["ref"]["species"],
+		# how transcripts with an unsupported retained intron are filtered:
+		# legacy | strict | annotation_aware | annotation_aware_per_intron |
+		# annotation_aware_per_region. See docs/intron_retention_filter.md
+		ir_filter_mode = config["experiment"].get("ir_filter_mode", "legacy")
 	log:
 		"logs/gtf_consensus.log"
 	conda:
 		"../../../../envs/for_R.yaml"
-	params:
-		species = config["ref"]["species"]
 	threads:
 		4
 	script:

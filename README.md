@@ -62,6 +62,7 @@ Details of specific pipeline behaviour, including what changed in December 2026 
 - [docs/reference_transcriptome.md](docs/reference_transcriptome.md): which transcripts the kallisto index contains, and how it is built
 - [docs/reference_match.md](docs/reference_match.md): why novel transcripts identical to a reference transcript are removed
 - [docs/gene_assignment.md](docs/gene_assignment.md): how each novel transcript is assigned to a gene in the t2g tables
+- [docs/intron_retention_filter.md](docs/intron_retention_filter.md): the `experiment.ir_filter_mode` setting for removing novel transcripts with unsupported intron retention
 - [docs/de_analysis.md](docs/de_analysis.md): how kallisto output and the design reach sleuth
 - [tests/README.md](tests/README.md): unit tests (`bash tests/run_tests.sh`) and the regression check on a real dataset
 - [CHANGELOG.md](CHANGELOG.md): changes that affect results, with their effect on the cortex test data
@@ -100,6 +101,7 @@ An example experiment design file is in `config/design.tsv`
 - Each of the underlying tools can be skipped by specifying `activate: False`.
 - The absolute path of the pipeline must be specified by the user
 - In order to run majiq you must provide the location of a **valid majiq license file**
+- `ir_filter_mode` (`legacy`, `strict`, `annotation_aware`, `annotation_aware_per_intron` or `annotation_aware_per_region`; default `legacy`) sets how novel transcripts with an unsupported retained intron are removed. See [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
 - The default mode of tool consensus is set to check for event level overlapping. Set `event_overlap: False` to obtain gene level overlap between splicing event detection tools.
 - The absolute path of the results directory can be specified by the user, if no input is provided, results will be stored in the pipeline directory.
 
