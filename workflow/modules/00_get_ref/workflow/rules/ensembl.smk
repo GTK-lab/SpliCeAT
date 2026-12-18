@@ -69,7 +69,12 @@ rule make_filtered_gff:
 		annotation_db_path(),
 	params:
 		biotype=config['experiment']['biotype'],
-		max_support_level = config['experiment']['max_transcript_support_level'],
+		transcript_biotype_filter = config['experiment'].get('transcript_biotype_filter', True),
+		transcript_filter = config['experiment'].get('transcript_filter', 'gencode_basic'),
+		# only used when transcript_filter is "tsl"
+		max_support_level = config['experiment'].get('max_transcript_support_level'),
+		# named in the error message if no transcript passes the filter
+		ensembl_release = config['ref']['ensembl_release'],
 	output:
 		gff3_file_path(filtered=True,gz=False)
 	conda:
