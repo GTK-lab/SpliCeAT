@@ -23,10 +23,15 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   LeafCutter, MAJIQ and Whippet) used to keep transcripts with TSL ≤ 3. It
   now keeps protein_coding transcripts of protein_coding genes tagged
   GENCODE Basic (`gencode_basic`, or `basic` before Ensembl 113): 45,065
-  transcripts on cortex against 38,194 (human: 186k against 53k). On
-  cortex, with only StringTie on the new guide, final false novels (novel
-  transcripts identical to an annotated one) fall from 28 to 6; 24 of the
-  28 had TSL > 3 or no TSL. New config keys `transcript_filter`
+  transcripts on cortex against 38,194 (human: 186k against 53k). Cortex
+  final false novels (novel transcripts identical to an annotated one),
+  measured before #9 removed them: 28 → 6 with only StringTie on the new
+  guide (LeafCutter, MAJIQ and Whippet outputs from the TSL ≤ 3 guide held
+  fixed); 28 → 8 when module 01 onward was rerun on the new guide, but
+  together with #7 (per-region IR mode) and #8, so not this change alone.
+  24 of the 28 had TSL > 3 or no TSL. Since #9, a run reports none of these
+  either way; the guide now decides how many StringTie assembles and what
+  the DS tools see. New config keys `transcript_filter`
   (`gencode_basic`, `gencode_primary` or `tsl`) and
   `transcript_biotype_filter`; `transcript_filter: tsl` restores the old
   guide. The filter now stops with an error if no transcript passes.
