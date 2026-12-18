@@ -16,20 +16,10 @@ rule get_dna_zipped:
 	wrapper:
 		"v5.10.0/bio/reference/ensembl-sequence"
 
-# reference transcriptome fasta
-rule get_cds_zipped:
-	output:
-		temp(genome_file_path(dna=False)),
-	params:
-		species=config["ref"]["species"],
-		datatype="cds",
-		build=config["ref"]["build"],
-		release=config["ref"]["ensembl_release"],
-	log:
-		"logs/get_transcriptome.log",
-	cache: "omit-software"
-	wrapper:
-		"v5.10.0/bio/reference/ensembl-sequence"
+# (No transcriptome FASTA is downloaded. Module 02 extracts every transcript
+# sequence for the kallisto index from the genome FASTA and the augmented GTF
+# with gffread; see docs/reference_transcriptome.md. Before Dec 2026 the
+# Ensembl CDS FASTA was downloaded here and used for the index.)
 
 # reference gtf
 rule get_gtf_zipped:

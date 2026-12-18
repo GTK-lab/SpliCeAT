@@ -1,0 +1,48 @@
+# Changelog
+
+Changes that can alter pipeline results, newest first. Each entry gives the
+measured effect on the cortex test data: 8 samples, IRFinder enabled,
+event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
+
+## December 2026: fixes from the codebase review
+
+### Changes results
+
+- **Novel transcripts identical to a reference transcript are removed**
+  (module 02). StringTie names every transcript missing from its filtered
+  guide `MSTRG`, so annotated transcripts the guide left out were reported
+  as novel, and would sit in the kallisto index twice. A novel transcript
+  whose intron chain equals that of any transcript in the full reference
+  is now dropped. On cortex this removes 28 of 304, exactly the
+  `false_novel` transcripts of the novelty report; the other 276 and their
+  gene assignments are unchanged. New output:
+  `novel_transcripts_matching_reference.tsv`. See
+  [docs/reference_match.md](docs/reference_match.md).
+- **kallisto index built from the full augmented GTF** (modules 00, 02).
+  The index used to contain Ensembl CDS sequences, which have no UTRs and no
+  non-coding transcripts. It now holds every transcript in
+  `augmented_transcriptome.gtf`, full length: 278,630 on cortex, against
+  66,972 before. The Ensembl CDS FASTA is no longer downloaded.
+  On cortex the pseudoaligned fraction rises from 50–54% to
+  79–84%, and reads credited to novel transcripts fall by 62–77%. They fall
+  more in controls than in treated samples, so earlier differential results
+  for novel transcripts are biased. See
+  [docs/reference_transcriptome.md](docs/reference_transcriptome.md).
+- **Novel transcripts assigned to the gene of their supporting events**
+  (module 02). The gene used to be the first reference gene of the StringTie
+  locus, or the `MSTRG` locus ID when the locus had no reference gene.
+  On cortex, 3 of 304 assignments change in event mode, and 32 of 431 in
+  gene-level mode: the same 3, plus 29 transcripts that previously had
+  no reference gene. New outputs:
+  `novel_transcript_events.tsv` and `novel_transcript_gene_assignment.tsv`.
+  See [docs/gene_assignment.md](docs/gene_assignment.md).
+
+### Does not change results of a completed run
+
+- **sleuth no longer modifies kallisto's `abundance.h5`** (module 03). The
+  cleaned IDs were written into kallisto's own file, so the first sleuth run
+  read uncleaned IDs. kallisto output from earlier runs has been rewritten
+  in place. See [docs/de_analysis.md](docs/de_analysis.md).
+- **Samples paired with the design by name** (module 03). Pairing used to be
+  by position. Any disagreement between the design and the kallisto inputs
+  now stops the run with a message.

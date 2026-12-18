@@ -39,40 +39,31 @@ library(tidyverse)
 library(sleuth)
 })
 
-# configuring h5 files to get rid of trailing transcript info (both pipe and Ensembl version numbers)
-lgr$info("PREP: Copying h5 files to get rid of trailing transcript info...")
-files <- list.files(paste(kq_out),
-                    pattern=".h5",
-                    recursive=TRUE,
-                    full.names=TRUE)
+# CLEANED H5 COPIES
+# kallisto writes one abundance.h5 per sample. Its transcript IDs carry trailing
+# information (FASTA header text after "|", and Ensembl version suffixes such as
+# ".3") that must be removed so they match the t2g tables. sleuth reads the IDs
+# from the h5 file, so we make a cleaned copy of each sample's h5 and point
+# sleuth at the copies.
+#
+# Two rules keep this correct and repeatable:
+#   1. The list of samples comes from this rule's own inputs (one kallisto
+#      folder per sample in the design), never from listing the kallisto output
+#      folder. Leftover folders from earlier runs are therefore never used.
+#   2. Cleaned IDs are written ONLY into the copy. kallisto's own abundance.h5
+#      is never modified, so its output stays exactly as kallisto wrote it and
+#      a rerun of this rule gives the same result as the first run.
+#      (Before Dec 2026 the cleaned IDs were written back into kallisto's
+#      original file, so the first run read uncleaned IDs and kallisto's
+#      output was changed in place.)
+lgr$info("PREP: Making cleaned copies of the kallisto h5 files...")
 
+# The logic lives in lib/sleuth_inputs.R (shared with the unit tests).
+snakemake@source("lib/sleuth_inputs.R")
 
+h5_files <- h5_files_from_inputs(kallisto_input)
 clean_kq_out <- paste0(trimws(kq_out, which = "right", whitespace = "/"), "_cleaned")
-
-if (!dir.exists(clean_kq_out)) {
-  dir.create(clean_kq_out, recursive = TRUE)
-  lgr$info(sprintf("PREP: Creating new directory for cleaned H5 files: %s", clean_kq_out))
-}
-
-for (currentFile in files) {
-	# extract sample names
-	path_parts <- unlist(strsplit(currentFile, .Platform$file.sep))
-    sample_name <- path_parts[length(path_parts) - 1]
-	sample_dir <- file.path(clean_kq_out, sample_name)
-	if (!dir.exists(sample_dir)) dir.create(sample_dir, recursive = TRUE)
-
-	new_h5_path <- file.path(sample_dir, "abundance.h5")
-	file.copy(currentFile, new_h5_path, overwrite = TRUE)
-
-	oldids <- h5read(new_h5_path, "/aux/ids")
-	newids <- gsub("\\|.*", "", oldids)
-	newids <- ifelse(!grepl("^MSTRG", newids),
-					 gsub("\\..*", "", newids),
-					 newids)
-	h5write(newids, currentFile, "/aux/ids")
-
-	lgr$info(sprintf("PREP: Cleaned copy created for sample: %s", sample_name))
-}
+clean_h5_files <- make_clean_h5_copies(h5_files, clean_kq_out, log = function(msg) lgr$info(msg))
 
 lgr$info(sprintf("PREP: Abundance Files Updated."))
 
@@ -80,21 +71,13 @@ lgr$info("PREP: Loading t2g dataframes...")
 t2g_augment_uncollapsed <- read.csv(paste(t2g_uncollapsed, sep=""))
 t2g_augment_collapsed <- read.csv(paste(t2g_collapsed, sep=""))
 
-lgr$info("PREP: Configuring experimental design...")
-sample_ids <- dir(file.path(paste(clean_kq_out)))
-lgr$info("PREP: Loading Sample IDs... ")
-sample_ids
-
-kal_dirs <- file.path(paste(clean_kq_out), sample_ids, "abundance.h5")
-lgr$info("PREP: Loading Abundance file paths... ")
-kal_dirs
-
+# EXPERIMENTAL DESIGN
+# Each design row is paired with its own sample's cleaned h5 file BY NAME;
+# the run stops if the design and the kallisto inputs do not name exactly the
+# same samples (see docs/de_analysis.md).
 lgr$info("PREP: Loading in experimental design...")
 metadf <- read.table(paste(design_matrix, sep=""), sep = '\t', header = TRUE, colClasses = c("character"))
-metadf$sample <- metadf$sample_name
-
-metadf <- metadf[order(metadf$sample, decreasing=FALSE),]
-metadf <- dplyr::mutate(metadf, path = kal_dirs)
+metadf <- pair_design_with_h5(metadf, names(h5_files), clean_kq_out)
 lgr$info("PREP: Loading pairing for each sample...")
 metadf
 

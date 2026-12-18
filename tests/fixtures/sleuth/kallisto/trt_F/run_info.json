@@ -1,0 +1,13 @@
+{
+	"n_targets": 11,
+	"n_bootstraps": 5,
+	"n_processed": 30000,
+	"n_pseudoaligned": 30000,
+	"n_unique": 30000,
+	"p_pseudoaligned": 100.0,
+	"p_unique": 100.0,
+	"kallisto_version": "0.44.0",
+	"index_version": 10,
+	"start_time": "Fri Dec 11 22:25:27 2026",
+	"call": "kallisto quant -i idx -o ../kallisto/trt_F -b 5 trt_F_1.fq.gz trt_F_2.fq.gz"
+}

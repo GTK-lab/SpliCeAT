@@ -36,6 +36,20 @@ for col in vector_columns:
 
 vector_columns.append('lsv_type_rest')
 
+# MAJIQ writes lsv_type 'x|na' (or 'x|na|i' with intron retention) when the
+# full type string would exceed 245 characters (MAX_TYPE_LENGTH in grimoire.cpp,
+# about 30+ junctions), so lsv_type_rest is shorter than the per-junction
+# columns. Pad the 'na' with one entry per junction, keeping a trailing 'i'
+# (the retained-intron junction, listed last), so explode() lines up.
+n_junc = df['junctions_coords'].str.len()
+short = (df['lsv_type_rest'].str.len() != n_junc) & (df['lsv_type_rest'].str[0] == 'na')
+if short.any():
+	logging.info(f"Padding lsv_type_rest with 'na' for {int(short.sum())} LSVs whose junction types MAJIQ did not encode")
+	df['lsv_type_rest'] = [
+		['na'] * (n - (len(r) - 1)) + r[1:] if s else r
+		for r, n, s in zip(df['lsv_type_rest'], n_junc, short)
+	]
+
 # Ensure all list columns have the same length per row
 # Explode the dataframe based on the vector columns
 expanded_df = df.explode(vector_columns).reset_index(drop=True)
