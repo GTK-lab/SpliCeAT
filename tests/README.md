@@ -25,7 +25,7 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 |---|---|---|
 | `testthat/test-reference-match.R` | `for_R` | removal of novel transcripts identical to a reference transcript ([docs/reference_match.md](../docs/reference_match.md)) |
 | `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
-| `testthat/test-ir-filter.R` | `for_R` | the three intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
+| `testthat/test-ir-filter.R` | `for_R` | the five intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
 | `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
 | `test_*.py` | `base` | the pipeline's Python scripts, with pytest; any file matching this name is picked up, except those run in `genomic_utils` |
 | `test_filter_annotation.py` | `genomic_utils` | the guide filter of module 00 (needs gffutils) |
@@ -51,13 +51,22 @@ on `PATH`. It is generated with a fixed random seed.
 
 ## Regression check on a real dataset
 
-`tests/regression/module02_regression.sh` reruns `gtf_consensus`,
-`collapse_transcripts` and `get_novel_sequence` on the inputs of a complete
-earlier run, in a new work folder; the earlier run is never written to. It
-then compares summary metrics with a recorded file. The metrics are counts,
-plus checksums of the sorted transcript, event and gene-assignment lists, so
-a change in which transcripts are kept is caught even when the counts stay
-the same.
+`tests/regression/module02_regression.sh` reruns module 02 from the
+per-tool event tables onwards: `gene_consensus`, `granges_consensus`,
+`gtf_consensus`, `collapse_transcripts` and `get_novel_sequence`. It works in
+a new folder, on the inputs of a complete earlier run, which is never
+written to. From that run it takes the per-tool tables
+(`masterlists/*_lsvs_final.tsv`), the StringTie assemblies and the reference.
+The consensus tables are rebuilt, so a change to the consensus rules (for
+example how Whippet exons support MAJIQ or LeafCutter junctions) is caught.
+It then compares summary metrics with a recorded file. The metrics are
+counts, plus checksums of the sorted consensus events, transcripts, events
+per transcript and gene assignments, so a change in which transcripts are
+kept is caught even when the counts stay the same.
+
+It does not cover modules 00 and 01 (reference, guide filter, alignment and
+the splicing tools) or `generate_masterlists`; checking those needs a full
+rerun.
 
 ```bash
 tests/regression/module02_regression.sh \
@@ -71,12 +80,13 @@ tests/regression/module02_regression.sh \
 the expectation for a new dataset, or to update one after an intended
 change, and explain the change in the commit. Extra snakemake arguments, for
 example `--conda-prefix`, go in the `SNAKEMAKE_EXTRA` environment variable.
-A run takes about 15 minutes and needs network access for biomaRt.
+A run takes about 30 minutes with four extra IR modes and needs network
+access for biomaRt.
 
 Recorded expectations:
 
 | File | Dataset |
 |---|---|
-| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115; recorded with `--extra-ir-modes "legacy strict annotation_aware annotation_aware_per_intron"`, so pass that option when checking against it |
+| `expected/cortex_irfinder_event.tsv` | mouse cortex, 8 samples, IRFinder on, event-level consensus, Ensembl 115, GENCODE Basic guide. The source run is a full run of modules 00–03 on commit `d506b20`. Recorded with `--extra-ir-modes "legacy strict annotation_aware annotation_aware_per_intron"`, so pass that option when checking against it |
 
 The dataset itself is not in the repository; ask the lab for its location.

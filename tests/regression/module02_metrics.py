@@ -27,6 +27,20 @@ p.add_argument("r2"); p.add_argument("--novel-only", action="store_true"); p.add
 a = p.parse_args()
 at, tm = os.path.join(a.r2, "augmented_transcriptome"), os.path.join(a.r2, "transcript_mapping")
 out = []
+if not a.novel_only:
+    ml = os.path.join(a.r2, "masterlists")
+    with open(os.path.join(ml, "consensus_genes_LSV.tsv")) as f:
+        ev = list(csv.DictReader(f, delimiter="\t"))
+    out += [("consensus_gene_level_events", len(ev)),
+            ("consensus_gene_level_events_sha", sha("{chr}|{strand}|{start}|{end}|{gene_id}|{tool}|{feature_type}".format(**r) for r in ev))]
+    gr = os.path.join(ml, "consensus_granges_LSV.tsv")
+    if os.path.exists(gr):  # event-level consensus only
+        with open(gr) as f:
+            ev = list(csv.DictReader(f, delimiter="\t"))
+        out += [("consensus_event_level_events", len(ev)),
+                ("consensus_event_level_events_sha", sha("{chr}|{strand}|{start}|{end}|{gene_id}|{n_tools}".format(**r) for r in ev))]
+        for n, k in sorted(collections.Counter(r["n_tools"] for r in ev).items()):
+            out.append((f"consensus_event_level_events_{n}_tools", k))
 novel = gtf_transcripts(os.path.join(at, "consensus_novel_transcripts.gtf"))
 out += [("novel_transcripts", len(novel)), ("novel_transcripts_sha", sha(novel))]
 if not a.novel_only:
