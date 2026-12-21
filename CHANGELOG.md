@@ -77,15 +77,17 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Does not change results of a completed run
 
-- **New setting `tmp_dir`, and a check of each STAR BAM** (module 00).
-  The STAR index and alignment jobs now get `tmp_dir` as Snakemake's
-  `tmpdir` resource, so `TMPDIR` points there instead of the node's `/tmp`.
-  If the key is empty or missing, it is `tmp/` under `results_dir`. On a
-  shared node `/tmp` filled up and STAR left a BAM that looked complete
-  but was truncated. Each BAM is now checked with
-  `samtools quickcheck` after alignment and before indexing, so a truncated
-  BAM stops the run. Runs with `STAR.activate: False` are not affected:
-  their BAMs are not checked.
+- **New settings `tmp_dir` and `check_bams`** (module 00). The STAR
+  index and alignment jobs now get `tmp_dir` as Snakemake's `tmpdir`
+  resource, so `TMPDIR` points there instead of the node's `/tmp`. If the
+  key is empty or missing, it is `tmp/` under `results_dir`. On a shared
+  node `/tmp` filled up and STAR left a BAM that looked complete but was
+  truncated. Module 00 now checks every BAM with `samtools quickcheck`
+  before module 01 runs: STAR's BAMs after alignment and before indexing,
+  or, with STAR off, the design table's `bam_file` paths, which must also
+  have a `.bai`. A truncated BAM, which `samtools index` can accept with
+  only a warning, or a missing index now stops the run. `check_bams: False`
+  turns the check off.
 
 - **New setting `experiment.ir_filter_mode`** (module 02). It chooses how
   novel transcripts with an unsupported retained intron are removed. The
