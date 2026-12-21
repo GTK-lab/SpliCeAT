@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Regression check for module 02 on a real dataset.
 #
-# Reruns the module 02 steps that the December 2026 fixes changed
-# (gtf_consensus, collapse_transcripts, get_novel_sequence) on the inputs of
-# an earlier, complete run, then compares summary metrics with a recorded
-# expectation. It does not write into the source results: it builds its own
+# Reruns module 02 from the per-tool event tables onwards (gene_consensus,
+# granges_consensus, gtf_consensus, collapse_transcripts, get_novel_sequence)
+# on the inputs of an earlier, complete run, then compares summary metrics
+# with a recorded expectation. The per-tool tables (masterlists/*_lsvs_final.tsv),
+# the StringTie assemblies and the reference come from the earlier run; the
+# consensus tables are rebuilt, so changes to the consensus rules are caught. It does not write into the source results: it builds its own
 # work folder with links to the inputs it needs.
 #
 # Usage:
@@ -23,7 +25,8 @@
 #   Extra arguments for snakemake (e.g. --conda-prefix DIR) can be given in
 #   the SNAKEMAKE_EXTRA environment variable. Needs snakemake and conda.
 #
-# Takes about 15 minutes on a mouse dataset; biomaRt needs network access.
+# Takes about 30 minutes on a mouse dataset with four extra IR modes;
+# biomaRt (collapse_transcripts) needs network access.
 # See tests/README.md.
 set -euo pipefail
 unset CDPATH
@@ -54,8 +57,9 @@ setup_results() {
 	mkdir -p "$r2/masterlists" "$r2/augmented_transcriptome" "$r2/transcript_mapping"
 	for f in r0_get_ref r1_ds_detection samples.tsv; do ln -sfn "$src/$f" "$res/$f"; done
 	ln -sfn "$src/$r2_name/stringtie_assemblies" "$r2/stringtie_assemblies"
-	for f in "$src/$r2_name"/masterlists/*; do
-		case $(basename "$f") in consensus_gtf_LSV.tsv) ;; *) ln -sfn "$f" "$r2/masterlists/$(basename "$f")";; esac
+	# per-tool event tables only; the consensus_* tables are rebuilt
+	for f in "$src/$r2_name"/masterlists/*_lsvs_final.tsv; do
+		ln -sfn "$f" "$r2/masterlists/$(basename "$f")"
 	done
 }
 
@@ -71,11 +75,10 @@ run_module02() {
 main=$work/configured_mode
 setup_results "$main"
 r2=$main/results/$r2_name
-echo "== running gtf_consensus, collapse_transcripts, get_novel_sequence ($overlap mode)"
-run_module02 "$main" "$config" "$r2/transcript_mapping/augmented_transcripts.fa" \
-	gtf_consensus collapse_transcripts get_novel_sequence
-run_module02 "$main" "$config" "$r2/transcript_mapping/t2g_augment_collapsed.csv" \
-	gtf_consensus collapse_transcripts get_novel_sequence
+steps="gene_consensus granges_consensus gtf_consensus collapse_transcripts get_novel_sequence"
+echo "== running $steps ($overlap mode)"
+run_module02 "$main" "$config" "$r2/transcript_mapping/augmented_transcripts.fa" $steps
+run_module02 "$main" "$config" "$r2/transcript_mapping/t2g_augment_collapsed.csv" $steps
 
 metrics=$work/metrics.tsv
 python3 "$HERE/module02_metrics.py" "$r2" > "$metrics"
@@ -88,7 +91,8 @@ import sys, yaml
 c = yaml.safe_load(open(sys.argv[1])); c["experiment"]["ir_filter_mode"] = sys.argv[3]
 yaml.safe_dump(c, open(sys.argv[2], "w"))
 PY
-	run_module02 "$d" "$d/config.yaml" "$d/results/$r2_name/augmented_transcriptome/consensus_novel_transcripts.gtf" gtf_consensus
+	run_module02 "$d" "$d/config.yaml" "$d/results/$r2_name/augmented_transcriptome/consensus_novel_transcripts.gtf" \
+		gene_consensus granges_consensus gtf_consensus
 	python3 "$HERE/module02_metrics.py" --novel-only --prefix "ir_mode_${mode}_" "$d/results/$r2_name" >> "$metrics"
 done
 
