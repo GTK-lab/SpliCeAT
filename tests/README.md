@@ -26,6 +26,7 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 | `testthat/test-reference-match.R` | `for_R` | removal of novel transcripts identical to a reference transcript ([docs/reference_match.md](../docs/reference_match.md)) |
 | `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
 | `testthat/test-ir-filter.R` | `for_R` | the three intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
+| `testthat/test-consensus-sign.R` | `for_R` | the same-dPSI-sign rule for direct junction-junction and IR-IR matches, with `granges_consensus.R` run end to end |
 | `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
 | `test_*.py` | `base` | the pipeline's Python scripts, with pytest; any file matching this name is picked up, except those run in `genomic_utils` |
 | `test_filter_annotation.py` | `genomic_utils` | the guide filter of module 00 (needs gffutils) |
