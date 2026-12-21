@@ -31,7 +31,7 @@
 # the two past_* classes only. intronic_terminus is past_splice_site if either
 # end is, else past_annotated_end if either end is, else "no".
 #
-# Used by novelty_report.R; tested by tests/testthat/test-intronic-terminus.R.
+# Needs GenomicRanges and data.table attached. Used by novelty_report.R; tested by tests/testthat/test-intronic-terminus.R.
 
 # intronic_termini(query_ex, ref_ex)
 #   query_ex, ref_ex: data.tables of exons with columns transcript_id, seqid,
@@ -50,10 +50,10 @@ intronic_termini <- function(query_ex, ref_ex) {
                 l_x = start[1], l_b = end[1], r_a = start[.N], r_x = end[.N]), by = transcript_id][n > 1]
   if (nrow(term) == 0) return(empty)
 
-  gr <- function(chr, s, e, st) GenomicRanges::GRanges(chr, IRanges::IRanges(s, e), strand = st)
-  ref_exons <- GenomicRanges::reduce(gr(r$seqid, r$start, r$end, r$strand))  # strand-aware
+  gr <- function(chr, s, e, st) GRanges(chr, IRanges(s, e), strand = st)
+  ref_exons <- reduce(gr(r$seqid, r$start, r$end, r$strand))  # strand-aware
   spans <- r[, .(seqid = seqid[1], strand = strand[1], start = min(start), end = max(end)), by = transcript_id]
-  ref_spans <- GenomicRanges::reduce(gr(spans$seqid, spans$start, spans$end, spans$strand))
+  ref_spans <- reduce(gr(spans$seqid, spans$start, spans$end, spans$strand))
 
   # Each reference exon boundary is a transcript end (first/last exon in genomic
   # order) or a splice site. A boundary counts as a splice site only if it is one
@@ -69,16 +69,18 @@ intronic_termini <- function(query_ex, ref_ex) {
     d <- if (which == "left") term[, .(transcript_id, seqid, strand, x = l_x, a = l_x, b = l_b)]
          else term[, .(transcript_id, seqid, strand, x = r_x, a = r_a, b = r_x)]
     pt <- gr(d$seqid, d$x, d$x, d$strand)
-    d[, `:=`(in_exon = GenomicRanges::overlapsAny(pt, ref_exons),
-             in_span = GenomicRanges::overlapsAny(pt, ref_spans))]
+    d[, `:=`(in_exon = overlapsAny(pt, ref_exons),
+             in_span = overlapsAny(pt, ref_spans))]
     # nearest reference exon base inside the terminal exon, walking inwards from x
-    h <- GenomicRanges::findOverlaps(gr(d$seqid, d$a, d$b, d$strand), ref_exons)
-    hh <- data.table::data.table(i = S4Vectors::queryHits(h),
-                                 s = GenomicRanges::start(ref_exons)[S4Vectors::subjectHits(h)],
-                                 e = GenomicRanges::end(ref_exons)[S4Vectors::subjectHits(h)])
-    bnd <- if (which == "left") hh[, .(B = min(s)), by = i] else hh[, .(B = max(e)), by = i]
+    h <- findOverlaps(gr(d$seqid, d$a, d$b, d$strand), ref_exons)
+    hh <- data.table::data.table(i = queryHits(h),
+                                 s = start(ref_exons)[subjectHits(h)],
+                                 e = end(ref_exons)[subjectHits(h)])
     d[, B := NA_integer_]
-    d[bnd$i, B := bnd$B]
+    if (nrow(hh) > 0) {
+      bnd <- if (which == "left") hh[, .(B = min(s)), by = i] else hh[, .(B = max(e)), by = i]
+      d[bnd$i, B := bnd$B]
+    }
     d[, tail := if (which == "left") B - x else x - B]
     d[, ord := .I]
     d <- merge(d, splice_only[[which]], by = c("seqid", "strand", "B"), all.x = TRUE, sort = FALSE)
