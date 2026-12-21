@@ -8,6 +8,16 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **Direct matches between tools need the same dPSI sign** (module 02,
+  `granges_consensus.R`). Two tools reporting the same junction (MAJIQ and
+  LeafCutter) or the same retained intron (MAJIQ, IRFinder, Whippet) used to
+  support each other on coordinates alone. They now support each other only
+  if they agree on the direction of the change; a pair with opposite signs is
+  a contradiction, so its mutual support is dropped. The log gives the number
+  of pairs dropped for each kind. On cortex no pair disagrees (232
+  junction pairs, 13 IR pairs), and neither does any in the six simulation
+  draws, so these results are unchanged.
+
 - **The default `experiment.ir_filter_mode` is now
   `annotation_aware_per_region`** (module 02), set in every config. A novel
   transcript that retains a reference intron is removed unless each retained
