@@ -10,6 +10,8 @@ rule star_index:
 	message:
 		"Generating STAR index"
 	threads: config['STAR']['threads'],
+	resources:
+		tmpdir=TMP_DIR,
 	params:
 		sjdbOverhang=int(config['experiment']['readlen']) - 1,
 		extra=config['STAR']['index_extra'],
@@ -36,12 +38,33 @@ rule star_pe_multi:
 			f"{config['STAR']['align_extra']} "
 		)
 	threads: config['STAR']['threads']
+	resources:
+		tmpdir=TMP_DIR,
 	wrapper:
 		"v3.5.3/bio/star/align"
+
+# A BAM that STAR could not finish writing (for example when the temporary
+# disk fills during sorting) can still exist and be indexed without error.
+# samtools quickcheck reads its header and end-of-file marker, so a truncated
+# BAM stops the run here instead of passing silently into the later modules.
+rule check_bam:
+	input:
+		bam=os.path.join(STR_DIR,"aligned_BAM","{sample}_Aligned.sortedByCoord.out.bam"),
+	output:
+		touch(os.path.join(STR_DIR,"aligned_BAM","quickcheck","{sample}.ok")),
+	log:
+		"logs/pe/{sample}/quickcheck.log",
+	conda:
+		"../../../../envs/genomic_utils.yaml"
+	shell:
+		"samtools quickcheck -v {input.bam} > {log} 2>&1 || "
+		"{{ echo 'samtools quickcheck failed: {input.bam} is truncated or not a valid BAM. "
+		"Delete it and rerun to align {wildcards.sample} again.' | tee -a {log} >&2; exit 1; }}"
 
 rule index_bams:
 	input:
 		bam=os.path.join(STR_DIR,"aligned_BAM","{sample}_Aligned.sortedByCoord.out.bam"),
+		checked=os.path.join(STR_DIR,"aligned_BAM","quickcheck","{sample}.ok"),
 	output:
 		bai=os.path.join(STR_DIR,"aligned_BAM","{sample}_Aligned.sortedByCoord.out.bam.bai"),
 	log:

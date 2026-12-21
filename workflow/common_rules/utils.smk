@@ -9,6 +9,12 @@ PROJECT_ROOT = config["pipeline_dir"]
 results_base = config.get("results_dir") or PROJECT_ROOT
 RESULTS_DIR = os.path.join(results_base, "results")
 
+# Scratch space for jobs that write large temporary files (STAR sorting).
+# Passed to those rules as the tmpdir resource, so Snakemake creates it and
+# sets TMPDIR for the job. Default: <results_dir>/tmp, on the same disk as the
+# results rather than the node's own /tmp, which may be small or shared.
+TMP_DIR = config.get("tmp_dir") or os.path.join(results_base, "tmp")
+
 # in augment_transcriptome Snakefile
 OVERLAP_MODE = "_event_mode" if config["experiment"]["event_overlap"] else "_gene_mode"
 

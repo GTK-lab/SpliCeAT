@@ -2,6 +2,7 @@ name: config
 
 pipeline_dir: "/mnt/cbis/home/e1156796/final_IRF/SpliCeAT" #path to SpliCeAT directory
 results_dir: "/mnt/gtklab01/e1156796/final_sim_run_IRF/dPSI_1" #path to results directory
+tmp_dir: "" #scratch for STAR temporary files; empty = <results_dir>/tmp. Avoid a small or shared /tmp
 
 ref:
   species: "Homo_sapiens" #Homo_sapiens
