@@ -2,6 +2,8 @@ name: config
 
 pipeline_dir: "/mnt/cbis/home/e1156796/final_IRF/SpliCeAT" #path to SpliCeAT directory
 results_dir: "/mnt/gtklab01/e1156796/final_sim_run_IRF/dPSI_0_25" #path to results directory
+tmp_dir: "" #scratch for STAR temporary files; empty = <results_dir>/tmp. Avoid a small or shared /tmp
+check_bams: True #samtools quickcheck on every BAM (and, with STAR off, require its .bai) before module 01
 
 ref:
   species: "Homo_sapiens" #Homo_sapiens

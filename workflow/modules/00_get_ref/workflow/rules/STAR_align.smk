@@ -10,6 +10,8 @@ rule star_index:
 	message:
 		"Generating STAR index"
 	threads: config['STAR']['threads'],
+	resources:
+		tmpdir=TMP_DIR,
 	params:
 		sjdbOverhang=int(config['experiment']['readlen']) - 1,
 		extra=config['STAR']['index_extra'],
@@ -36,12 +38,15 @@ rule star_pe_multi:
 			f"{config['STAR']['align_extra']} "
 		)
 	threads: config['STAR']['threads']
+	resources:
+		tmpdir=TMP_DIR,
 	wrapper:
 		"v3.5.3/bio/star/align"
 
 rule index_bams:
 	input:
 		bam=os.path.join(STR_DIR,"aligned_BAM","{sample}_Aligned.sortedByCoord.out.bam"),
+		checked=bam_check_flag,
 	output:
 		bai=os.path.join(STR_DIR,"aligned_BAM","{sample}_Aligned.sortedByCoord.out.bam.bai"),
 	log:

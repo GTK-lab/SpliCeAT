@@ -104,6 +104,8 @@ An example experiment design file is in `config/design.tsv`
 - `ir_filter_mode` (`legacy`, `strict`, `annotation_aware`, `annotation_aware_per_intron` or `annotation_aware_per_region`; default `annotation_aware_per_region`) sets how novel transcripts with an unsupported retained intron are removed. See [docs/intron_retention_filter.md](docs/intron_retention_filter.md).
 - The default mode of tool consensus is set to check for event level overlapping. Set `event_overlap: False` to obtain gene level overlap between splicing event detection tools.
 - The absolute path of the results directory can be specified by the user, if no input is provided, results will be stored in the pipeline directory.
+- `tmp_dir` sets where STAR writes its temporary files (`TMPDIR` for the STAR index and alignment jobs). If empty, it is `tmp/` under the results directory. Choose a disk with room for the sorting of one sample's alignments, not a small or shared `/tmp`: STAR can run out of space there and leave a truncated BAM.
+- `check_bams` (default `True`): module 00 checks every BAM with `samtools quickcheck` before module 01 runs: STAR's BAMs after alignment and before indexing, or, with STAR off, the `bam_file` paths of the design table, which must also have their `.bai` next to them. A truncated or invalid BAM, or a missing index, stops the run with a message naming the file. The BAMs are only read. Set `check_bams: False` to skip the check.
 
 ### Run Snakemake Pipeline
 
