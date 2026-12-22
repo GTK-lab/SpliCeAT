@@ -89,6 +89,15 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   only a warning, or a missing index now stops the run. `check_bams: False`
   turns the check off.
 
+- **Novelty report labels intronic termini** (module 02, target
+  `novelty_report_all`). For each final novel transcript, the report now
+  says whether its first or last exon ends inside an annotated intron, how
+  far (tail length), and whether it reads through an annotated splice site
+  or ends past an annotated transcript start/end. Nothing in the pipeline
+  checks such tails, since they create no junction. On cortex (main at
+  `d506b20`, 259 novel transcripts), 50 have one: 7 past a splice site, 43
+  past an annotated end. Reporting only. See
+  [docs/intronic_terminus.md](docs/intronic_terminus.md).
 - **New setting `experiment.ir_filter_mode`** (module 02). It chooses how
   novel transcripts with an unsupported retained intron are removed. The
   default was `legacy`, which keeps earlier behaviour and output. Of the 304 cortex
