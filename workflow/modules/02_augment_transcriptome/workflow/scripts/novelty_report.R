@@ -215,6 +215,12 @@ ev_tab[is.na(n_retained_introns), `:=`(n_retained_introns = 0L, n_annotated_rete
 ev_tab[, checkpoint := "final"]
 tx_tab <- merge(tx_tab, ev_tab, by = c("checkpoint", "transcript_id"), all.x = TRUE)
 
+# intronic terminus: first/last exon ending inside a reference intron (lib/intronic_terminus.R)
+msg("Intronic-terminus check on final transcripts")
+snakemake@source("lib/intronic_terminus.R")
+term_tab <- intronic_termini(fin_ex, ref_ex)[, checkpoint := "final"]
+tx_tab <- merge(tx_tab, term_tab, by = c("checkpoint", "transcript_id"), all.x = TRUE)
+
 # tiers (final, candidate_novel): tier 3 = any unannotated junction or unannotated retention;
 # tier 2 = class j/k with none; other candidate_novel (c, n, m without new events) -> NA
 tx_tab[, new_events := n_unannotated_junctions + (n_retained_introns - n_annotated_retentions)]
@@ -288,7 +294,8 @@ cols <- c("checkpoint", "transcript_id", "st_gene_id", "ref_gene_id_st", "n_exon
           "verdict", "contained", "ref_transcript_id", "ref_gene_id", "ref_gene_name", "ref_transcript_biotype",
           "ref_gene_biotype", "ref_tsl", "in_guide", "likely_cause", "n_unannotated_junctions",
           "n_retained_introns", "n_annotated_retentions", "identical_to",
-          "tier", "retention_ref_transcripts", "retention_ref_biotypes")  # last three: additions to the spec
+          "tier", "retention_ref_transcripts", "retention_ref_biotypes",  # last three: additions to the spec
+          "intronic_terminus", "terminus_5p", "tail_5p", "terminus_3p", "tail_3p")  # see lib/intronic_terminus.R
 tx_tab[, checkpoint := factor(checkpoint, levels = c("merged", "final"))]
 setorder(tx_tab, checkpoint, transcript_id)
 tx_out <- tx_tab[, ..cols]
@@ -318,6 +325,10 @@ for (cp in c("merged", "final")) {
     add(cp, "with_annotated_retention", "all", sum(d$n_annotated_retentions > 0, na.rm = TRUE))
     add(cp, "identical_sequence_pairs", "all", nrow(ident))
     add(cp, "identical_sequence_transcripts", "all", uniqueN(ident$transcript_id))
+    for (k in c("past_splice_site", "past_annotated_end", "no"))
+      add(cp, "intronic_terminus", k, sum(d$intronic_terminus == k, na.rm = TRUE))
+    for (e in c("5p", "3p")) for (k in c("exon", "past_splice_site", "past_annotated_end", "intronic_exon", "beyond_annotation"))
+      add(cp, paste0("terminus_", e), k, sum(d[[paste0("terminus_", e)]] == k, na.rm = TRUE))
   }
 }
 ev_s <- cons[, .N, by = .(event_type, annotated)][order(event_type, annotated)]
@@ -387,5 +398,8 @@ lines <- c(lines,
   sprintf("  final false_novel by cause: guide_filter %d, stringtie_merge %d; identical-sequence pairs: %d",
           g("final", "false_novel_by_cause", "guide_filter"), g("final", "false_novel_by_cause", "stringtie_merge"),
           g("final", "identical_sequence_pairs")),
+  sprintf("  final intronic terminus: %d transcripts (%d past an annotated splice site, %d past an annotated start/end)",
+          g("final", "intronic_terminus", "past_splice_site") + g("final", "intronic_terminus", "past_annotated_end"),
+          g("final", "intronic_terminus", "past_splice_site"), g("final", "intronic_terminus", "past_annotated_end")),
   "")
 message(paste(lines, collapse = "\n"))
