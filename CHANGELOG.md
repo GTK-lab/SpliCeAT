@@ -19,7 +19,8 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   exons that other transcripts have inside the intron, so IRFinder's call of
   the whole intron found no second tool. In the simulation (dPSI 1, 240
   events) 3 planted IR transcripts are now recovered (227 → 230 of 237) and
-  no unplanted transcript is added. On cortex, consensus events 433 → 440 and
+  no unplanted transcript is added; at dPSI 0.25, 1 more IR transcript in one
+  of three draws. On cortex, consensus events 433 → 440 and
   novel transcripts 259 → 261: Adgrb2 MSTRG.14559.2 and Rph3a MSTRG.15904.1,
   which each retain one intron and are significant in sleuth. Significant
   novel transcripts go from 84 to 90; the other 4 were already in the results

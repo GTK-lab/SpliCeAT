@@ -59,6 +59,7 @@ LeafCutter keeps its two-way credit, as before.
 | Simulation dPSI 1 (240 events): IR events in consensus | 23 of 30 | 26 of 30 |
 | Simulation dPSI 1: planted transcripts recovered (of 237 not already annotated) | 227 | 230 |
 | Simulation dPSI 1: novel transcripts not planted | 0 | 0 |
+| Simulation dPSI 0.25 (180 events, 3 draws): transcripts in the final GTF (of 178) | 7, 4, 6 | 8, 4, 6 |
 | Cortex: consensus events | 433 | 440 |
 | Cortex: novel transcripts | 259 | 261 |
 | Cortex: sleuth-significant novel transcripts (q_lrt < 0.05) | 84 of 232 | 90 of 234 |

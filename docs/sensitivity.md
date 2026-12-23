@@ -16,12 +16,12 @@ defaults, StringTie `-j 20`.
 
 | draw | events in the consensus (of 180) | transcripts assembled and merged (of 178) | transcripts in the final GTF (of 178) |
 |---|---|---|---|
-| 1 | 97 | 18 | 7 |
+| 1 | 98 | 18 | 8 |
 | 2 | 99 | 16 | 4 |
 | 3 | 97 | 17 | 6 |
 
 So about 98 of 180 events (54%) are detected by at least two tools, but only 4
-to 7 novel transcripts (2–4%) reach the augmented transcriptome. At dPSI 1
+to 8 novel transcripts (2–4%) reach the augmented transcriptome. At dPSI 1
 (240 planted events), 230 of 237 do.
 
 ## Where the transcripts are lost
@@ -37,13 +37,14 @@ with a novel junction has at least one. The pattern is the same for every event
 type. Intron retention has no novel junction, so the cut-off does not apply to
 it, and 28 of its 90 transcripts (three draws) are assembled.
 
-**2. The consensus for intron retention (about 10 per draw).** Almost all
-assembled transcripts that do not reach the final GTF retain an intron
-(28 of 30 over three draws). IRFinder detects 29 of 30 planted IR events in
+**2. The consensus for intron retention (about 11 per draw).** Of the 33
+assembled transcripts that do not reach the final GTF (three draws), 27 retain
+an intron, 5 skip an exon and 1 has an alternative 5′ site. IRFinder detects 29 of 30 planted IR events in
 each draw, but at dPSI 0.25 MAJIQ reports almost nothing (7 to 12 of 180
-events) and LeafCutter does not report IR, so no IR event finds a second tool,
-and a transcript that retains an intron without a consensus IR event is not
-kept.
+events) and LeafCutter does not report IR, so an IR event rarely finds a second
+tool (1 in the three draws, through a MAJIQ junction; see
+[ir_junction_match.md](ir_junction_match.md)), and a transcript that retains an
+intron without a consensus IR event is not kept.
 
 The `-j 20` cut-off is kept for the December 2026 release. A lower value would
 assemble more of these transcripts and also more noise; it is to be tested
