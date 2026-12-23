@@ -74,7 +74,7 @@ Details of specific pipeline behaviour, including what changed in December 2026 
 ## Start here:
 ### Download repo
 ```
-git clone -b restructure https://github.com/meg-hz/SpliCeAT.git
+git clone https://github.com/GTK-lab/SpliCeAT.git
 ```
 
 ###  Experiment Design File
