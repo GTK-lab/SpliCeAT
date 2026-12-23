@@ -89,8 +89,8 @@ events there name both genes.
 
 ## Effect on the cortex run in gene-level mode
 
-The same data was run with `event_overlap: False`, the default in
-`config/config.yaml`. Both versions keep the same 431 novel transcripts, with
+The same data was run with `event_overlap: False` (at the time the setting in
+`config/config.yaml`). Both versions keep the same 431 novel transcripts, with
 an identical novel GTF. The assignment changes for 32 of them:
 
 - the same 3 corrections as in event mode (`MSTRG.145.1`/`.2` to Ankrd39,

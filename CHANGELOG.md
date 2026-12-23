@@ -8,6 +8,12 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **`config.yaml` now uses event-level consensus** (`event_overlap: True`), as
+  the README already said and as the other configs and all benchmarks did. It
+  was `False` (gene-level). Event-level results go to their own folders
+  (`..._event_mode`), so earlier gene-level results stay where they are. Set
+  the key to `False` to keep gene-level consensus.
+
 - **Direct matches between tools need the same dPSI sign** (module 02,
   `granges_consensus.R`). Two tools reporting the same junction (MAJIQ and
   LeafCutter) or the same retained intron (MAJIQ, IRFinder, Whippet) used to
@@ -76,6 +82,23 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
   See [docs/gene_assignment.md](docs/gene_assignment.md).
 
 ### Does not change results of a completed run
+
+- **Failures and changed inputs are no longer missed** (modules 01 to 03).
+  A StringTie failure now stops the run; it was hidden by the filter on its
+  log. So does a GTF whose last line is cut off, which StringTie leaves,
+  without reporting an error, when the disk fills up. `results/samples.tsv` is updated when the design table changes; it used
+  to be written once, and later edits were ignored. A changed design also
+  reruns LeafCutter's comparison and sleuth, and a rebuilt kallisto index
+  reruns the quantification. A design that does not fit the `STAR` setting now
+  stops every run, not only the first.
+  Because these rules changed, Snakemake will want to rerun StringTie,
+  LeafCutter's comparison, kallisto, sleuth and what follows them once on a
+  finished run. To avoid that, use `--rerun-triggers mtime`.
+- **sleuth takes its groups from `experiment.groups`** (module 03): the first
+  is the baseline, the second is compared with it. The names `control` and
+  `treated` were fixed in the script, so other names failed at this last
+  step. Results for `control`/`treated` are unchanged. See
+  [docs/de_analysis.md](docs/de_analysis.md).
 
 - **The downloaded Ensembl GFF3 is kept** (module 00). It was a temporary
   file, deleted once the annotation database was built. When

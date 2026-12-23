@@ -28,7 +28,9 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 | `testthat/test-ir-filter.R` | `for_R` | the five intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
 | `testthat/test-consensus-sign.R` | `for_R` | the same-dPSI-sign rule for direct junction-junction and IR-IR matches, with `granges_consensus.R` run end to end |
 | `testthat/test-intronic-terminus.R` | `for_R` | the novelty report's intronic-terminus label ([docs/intronic_terminus.md](../docs/intronic_terminus.md)) |
-| `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies and design pairing, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
+| `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies, design pairing and group names, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
+| `test_samples_table.py` | `base` | `results/samples.tsv` follows the design table and is left untouched when nothing changed |
+| `test_stringtie_failures.py` | `base` | a StringTie failure or a cut-off GTF stops its rule; a run without warnings does not |
 | `test_*.py` | `base` | the pipeline's Python scripts, with pytest; any file matching this name is picked up, except those run in `genomic_utils` |
 | `test_filter_annotation.py` | `genomic_utils` | the guide filter of module 00 (needs gffutils) |
 | `test_transcript_sequences.sh` | `genomic_utils` | transcript sequences for the kallisto index ([docs/reference_transcriptome.md](../docs/reference_transcriptome.md)) |

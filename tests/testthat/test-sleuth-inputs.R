@@ -79,16 +79,30 @@ test_that("a design that disagrees with the quantified samples stops the run", {
                "duplicated sample_name\\(s\\) in design: CTL_a")
 })
 
+test_that("the first configured group is the baseline, whatever the names", {
+  d <- data.frame(group = c("KO", "WT", "KO", "WT"))
+  expect_equal(levels(set_baseline_group(d, c("WT", "KO"))$group), c("WT", "KO"))
+  expect_equal(levels(set_baseline_group(d, c("KO", "WT"))$group), c("KO", "WT"))
+})
+
+test_that("a configured group with no sample in the design stops the run", {
+  d <- data.frame(group = c("KO", "WT"))
+  expect_error(set_baseline_group(d, c("control", "KO")),
+               "experiment.groups not in the design's group column: \\[control\\].*Groups in the design: \\[KO, WT\\]")
+})
+
 # End to end: sleuth.R itself, run as Snakemake would, on the fixture.
-run_sleuth <- function(kq, out, design_file = file.path(fixture, "design.tsv")) {
+run_sleuth <- function(kq, out, design_file = file.path(fixture, "design.tsv"),
+                       groups = c("control", "treated")) {
   dir.create(out, showWarnings = FALSE)
   run_pipeline_script(file.path(scripts, "sleuth.R"), list(
     input = list(kallisto_tsv = file.path(kq, samples, "abundance.tsv"),
                  t2g_aug_collapsed = file.path(fixture, "t2g_collapsed.csv"),
-                 t2g_aug_uncollapsed = file.path(fixture, "t2g_uncollapsed.csv")),
+                 t2g_aug_uncollapsed = file.path(fixture, "t2g_uncollapsed.csv"),
+                 design_matrix = design_file),
     output = list(result_collapsed_tpm = file.path(out, "c_tpm.csv"), result_collapsed = file.path(out, "c.csv"),
                   result_uncollapsed_tpm = file.path(out, "u_tpm.csv"), result_uncollapsed = file.path(out, "u.csv")),
-    params = list(kallisto_quant_out = kq, design_matrix = design_file),
+    params = list(kallisto_quant_out = kq, groups = groups),
     log = list(file.path(out, "sleuth.log"))), out)
 }
 
@@ -131,4 +145,20 @@ test_that("sleuth.R stops when the design names a sample that was not quantified
   expect_false(run_sleuth(kq, out, bad) == 0)
   expect_match(paste(readLines(file.path(out, "sleuth.log")), collapse = "\n"),
                "design and kallisto inputs disagree")
+})
+
+test_that("sleuth.R gives the same results for other group names (WT as baseline, KO)", {
+  other <- tempfile(fileext = ".tsv")
+  d <- design(); d$group <- c(control = "WT", treated = "KO")[d$group]
+  write.table(d, other, sep = "\t", quote = FALSE, row.names = FALSE)
+  ref <- tempfile("sleuth_ct_"); out <- tempfile("sleuth_wtko_"); swapped <- tempfile("sleuth_swap_")
+  expect_equal(run_sleuth(copy_kallisto(), ref), 0)
+  expect_equal(run_sleuth(copy_kallisto(), out, other, c("WT", "KO")), 0)
+  expect_equal(run_sleuth(copy_kallisto(), swapped, other, c("KO", "WT")), 0)
+  for (f in c("u.csv", "c.csv")) {
+    expect_equal(md5(file.path(out, f)), md5(file.path(ref, f)))
+    # reversing the configured order reverses the effect, so the order is really used
+    a <- read.csv(file.path(ref, f)); b <- read.csv(file.path(swapped, f))
+    expect_equal(b$b_wald[match(a$target_id, b$target_id)], -a$b_wald)
+  }
 })

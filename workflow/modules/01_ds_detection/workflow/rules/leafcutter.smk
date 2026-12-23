@@ -65,6 +65,7 @@ rule leafcutter_differential_splicing:
 		counts=os.path.join(LC_DIR,"leafcutter_perind_numers.counts.gz"),
 		pooled=os.path.join(LC_DIR,"leafcutter_pooled"),
 		exons=os.path.join(LC_DIR,"leafcutter_exons.txt.gz"),
+		design=samples_full_path, # reruns this rule when a sample changes group; groups_file is rewritten on every parse
 	output:
 		signif=os.path.join(LC_DIR,"leafcutter_cluster_significance.txt"),
 		effect_size=os.path.join(LC_DIR,"leafcutter_effect_sizes.txt")

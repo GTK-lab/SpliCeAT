@@ -3,6 +3,8 @@ import pandas as pd
 import os
 import yaml
 import shutil
+import sys
+from io import StringIO
 from pathlib import Path
 
 PROJECT_ROOT = config["pipeline_dir"]
@@ -46,33 +48,43 @@ original_df=pd.read_csv(original_design_path, sep="\t", dtype=str, comment="#")
 star_active = config.get('STAR', {}).get('activate', False)
 samples_full_path = os.path.join(RESULTS_DIR, "samples.tsv")
 
-def cleanup_metadata():
-    if os.path.exists(samples_full_path):
-        os.remove(samples_full_path)
+def read_table(path):
+	return pd.read_csv(path, sep="\t", dtype=str, comment="#")
 
-if os.path.exists(samples_full_path):
-	sample_file_df = pd.read_csv(samples_full_path, sep="\t", dtype=str, comment="#")
-else:
-	sample_file_df = original_df.copy()
-	if star_active and 'bam_file' not in original_df.columns:
-		sample_file_df['bam_file'] = [
-			os.path.join(STR_DIR, "aligned_BAM", f"{s}_Aligned.sortedByCoord.out.bam")
-			for s in sample_file_df['sample_name']
-		]
-
-	elif not star_active and 'bam_file' not in original_df.columns:
-		cleanup_metadata()
+# The design table, plus the bam_file column for STAR's own alignments.
+def samples_from_design():
+	if star_active and 'bam_file' in original_df.columns:
 		raise ValueError(
-		"\n[Metadata Error]: Inonsistent input files- STAR is disabled ('activate: false') in config.yaml, but design.tsv is missing the required 'bam_file' column. Please provide paths or enable STAR."
+			"\n[Metadata Error]: Inconsistent input files- STAR is enabled ('activate: true'), but the 'bam_file' column already exists in design.tsv. To use your own BAMs please disable STAR in the config. To use STAR, remove the 'bam_file' column."
 		)
-
-	elif star_active and 'bam_file' in original_df.columns:
-		cleanup_metadata()
+	if not star_active and 'bam_file' not in original_df.columns:
 		raise ValueError(
-		"\n[Metadata Error]: Inonsistent input files- STAR is enabled ('activate: true'), but the 'bam_file' column already exists in design.tsv. To use your own BAMs please disable STAR in the config. To use STAR, remove the 'bam_file' column."
-	)
-	os.makedirs(RESULTS_DIR, exist_ok=True)
-	sample_file_df.to_csv(samples_full_path, sep="\t", index=False)
+			"\n[Metadata Error]: Inconsistent input files- STAR is disabled ('activate: false') in config.yaml, but design.tsv is missing the required 'bam_file' column. Please provide paths or enable STAR."
+		)
+	df = original_df.copy()
+	if star_active:
+		df['bam_file'] = [
+			os.path.join(STR_DIR, "aligned_BAM", f"{s}_Aligned.sortedByCoord.out.bam")
+			for s in df['sample_name']
+		]
+	return df
+
+# results/samples.tsv follows the design table. It is rewritten only when its
+# content changes: rules use it as input, so a new timestamp reruns them.
+# Snakemake parses this file again for every job; those parses read the table
+# as it was when the run started, so an edit during a run waits for the next.
+if getattr(workflow, "is_main_process", True) or not os.path.exists(samples_full_path):
+	new_text = samples_from_design().to_csv(sep="\t", index=False)
+	is_new = not os.path.exists(samples_full_path)
+	if is_new or not read_table(samples_full_path).equals(read_table(StringIO(new_text))):
+		os.makedirs(RESULTS_DIR, exist_ok=True)
+		with open(samples_full_path + ".tmp", "w") as f:
+			f.write(new_text)
+		os.replace(samples_full_path + ".tmp", samples_full_path)
+		if not is_new:
+			print(f"The design table changed: updated {samples_full_path}", file=sys.stderr)
+
+sample_file_df = read_table(samples_full_path)
 
 annot = sample_file_df.set_index("sample_name", drop=False)
 

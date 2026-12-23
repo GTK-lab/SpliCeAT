@@ -17,6 +17,8 @@ rule all:
         os.path.join(R3_DE, ".done")
 
 rule run_get_ref:
+    input:
+        samples_full_path # rewritten when the design table changes, which reruns the modules
     output:
         touch(os.path.join(R0_REF, ".done"))
     shell:

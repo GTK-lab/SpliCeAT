@@ -31,9 +31,12 @@ rule stringtie_assembly:
 		config["stringtie"]["threads"]
 	shell:
 		"""
-		stringtie {input} -G {input.gtf} -o {output} -j {params.juncs} -p {threads} {params.strand} -v 2>&1 | tee {log}.raw | grep --line-buffered -Ei "warning|error|critical|invalid|fail" > {log} || true
+		stringtie {input} -G {input.gtf} -o {output} -j {params.juncs} -p {threads} {params.strand} -v 2>&1 | tee {log}.raw | {{ grep --line-buffered -Ei "warning|error|critical|invalid|fail" > {log} || [ $? -eq 1 ]; }}
+		[ "$(tail -c 1 {output} | wc -l)" -eq 1 ] || {{ echo "Error: {output} is incomplete: its last line is cut off. Is the disk full?" | tee -a {log} >&2; exit 1; }}
 		"""
-	#verbose mode + filter to catch warnings to primary log file
+	#verbose mode + filter to catch warnings to primary log file.
+	#grep exits 1 when nothing matches, which is fine; any other failure stops the rule
+	#StringTie exits 0 when the disk fills up while it writes the GTF, hence the check of the last line
 
 rule stringtie_merge:
 	input:
@@ -49,6 +52,9 @@ rule stringtie_merge:
 		"logs/stringtie/stringtie_merge.log"
 	shell:
 		"""
-		stringtie --merge {input} -G {input.ref_gtf} -i -o {output} -p {threads} -v 2>&1 | tee {log}.raw | grep --line-buffered -Ei "warning|error|critical|invalid|fail" > {log} || true
+		stringtie --merge {input} -G {input.ref_gtf} -i -o {output} -p {threads} -v 2>&1 | tee {log}.raw | {{ grep --line-buffered -Ei "warning|error|critical|invalid|fail" > {log} || [ $? -eq 1 ]; }}
+		[ "$(tail -c 1 {output} | wc -l)" -eq 1 ] || {{ echo "Error: {output} is incomplete: its last line is cut off. Is the disk full?" | tee -a {log} >&2; exit 1; }}
 		"""
-	#verbose mode + filter to catch warnings to primary log file
+	#verbose mode + filter to catch warnings to primary log file.
+	#grep exits 1 when nothing matches, which is fine; any other failure stops the rule
+	#StringTie exits 0 when the disk fills up while it writes the GTF, hence the check of the last line
