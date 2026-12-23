@@ -8,6 +8,26 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Changes results
 
+- **A MAJIQ junction can support an intron-retention call** (module 02,
+  `granges_consensus.R`, step 2.3). An IR call (IRFinder, Whippet or MAJIQ)
+  was supported by a junction across the same intron with the opposite dPSI
+  sign only if the junction came from LeafCutter. MAJIQ junctions now count
+  too, but only one way: the IR call is supported, the MAJIQ junction gets no
+  credit back, since a falling junction can also mean an exon included inside
+  the intron. LeafCutter keeps its two-way credit, and a junction never
+  supports an IR call from the same tool. MAJIQ often cuts its own IR call at
+  exons that other transcripts have inside the intron, so IRFinder's call of
+  the whole intron found no second tool. In the simulation (dPSI 1, 240
+  events) 3 planted IR transcripts are now recovered (227 → 230 of 237) and
+  no unplanted transcript is added; at dPSI 0.25, 1 more IR transcript in one
+  of three draws. On cortex, consensus events 433 → 440 and
+  novel transcripts 259 → 261: Adgrb2 MSTRG.14559.2 and Rph3a MSTRG.15904.1,
+  which each retain one intron and are significant in sleuth. Significant
+  novel transcripts go from 84 to 90; the other 4 were already in the results
+  at q = 0.053–0.061 and cross 0.05 between kallisto runs. See
+  [docs/ir_junction_match.md](docs/ir_junction_match.md), which also describes
+  a known limitation (Laptm4a on cortex).
+
 - **`config.yaml` now uses event-level consensus** (`event_overlap: True`), as
   the README already said and as the other configs and all benchmarks did. It
   was `False` (gene-level). Event-level results go to their own folders

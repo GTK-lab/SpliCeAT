@@ -64,6 +64,8 @@ Details of specific pipeline behaviour, including what changed in December 2026 
 - [docs/gene_assignment.md](docs/gene_assignment.md): how each novel transcript is assigned to a gene in the t2g tables
 - [docs/intron_retention_filter.md](docs/intron_retention_filter.md): the `experiment.ir_filter_mode` setting for removing novel transcripts with unsupported intron retention
 - [docs/de_analysis.md](docs/de_analysis.md): how kallisto output and the design reach sleuth
+- [docs/ir_junction_match.md](docs/ir_junction_match.md): how a MAJIQ or LeafCutter junction supports an intron-retention call, and a known limitation
+- [docs/sensitivity.md](docs/sensitivity.md): how many events and transcripts are found at small splicing changes (dPSI 0.25), and where transcripts are lost
 - [tests/README.md](tests/README.md): unit tests (`bash tests/run_tests.sh`) and the regression check on a real dataset
 - [CHANGELOG.md](CHANGELOG.md): changes that affect results, with their effect on the cortex test data
 
