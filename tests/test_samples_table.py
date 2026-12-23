@@ -16,6 +16,8 @@ def project(tmp_path, monkeypatch):
     utils = types.ModuleType("snakemake.utils")
     utils.validate = None
     monkeypatch.setitem(sys.modules, "snakemake.utils", utils)
+    # imported by utils.smk but not used there, and not in the base environment
+    monkeypatch.setitem(sys.modules, "yaml", types.ModuleType("yaml"))
     (tmp_path / "config").mkdir()
 
     class Project:
