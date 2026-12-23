@@ -91,18 +91,33 @@ strict_junctions <- bind_rows(
 # (used later to distinguish boundary-only vs within-only vs both)
 boundary_junc_idx <- unique(junctions$row_idx[strict_junctions$queryHits[strict_junctions$exon_tool == "Whippet"]])
 
-# 2.3. IR vs Leafcutter Splice Junction
-lgr$info("Matching IR events against Leafcutter Splice Junctions...")
+# 2.3. IR vs Leafcutter/Majiq Splice Junction
+# A retained intron and the junction that splices it out move in opposite
+# directions, so an IR event is supported by a LeafCutter or MAJIQ junction with
+# the same coordinates (+-1) and the opposite dPSI sign. MAJIQ often reports a
+# retained intron only in pieces, cut by exons that other transcripts have inside
+# the intron, while it still reports the whole junction; matching its junctions
+# lets IRFinder's call of the whole intron find its second tool.
+# Credit back to the junction: a LeafCutter junction is credited by the IR tool,
+# as before. A MAJIQ junction is not: a MAJIQ junction alone is not evidence of
+# retention, and a fall in a junction is not specific to retention (an exon
+# included inside the intron lowers it too), so the IR call does not lift every
+# junction whose use falls.
+lgr$info("Matching IR events against Leafcutter and Majiq Splice Junctions...")
 leaf_j_idx <- which(junctions$tool == "Leafcutter")
-if(length(leaf_j_idx) > 0){
-  ir_leaf_val <- as.data.frame(findOverlaps(ir_gr, j_gr[leaf_j_idx], type="equal", maxgap=1)) %>%
+ir_j_idx <- which(junctions$tool %in% c("Leafcutter", "Majiq"))
+if(length(ir_j_idx) > 0){
+  ir_leaf_val <- as.data.frame(findOverlaps(ir_gr, j_gr[ir_j_idx], type="equal", maxgap=1)) %>%
     mutate(ir_row = ir_events$row_idx[queryHits],
-           lc_row = junctions$row_idx[leaf_j_idx[subjectHits]],
+           lc_row = junctions$row_idx[ir_j_idx[subjectHits]],
            ir_dpsi = ir_events$dpsi[queryHits],
-           lc_dpsi = junctions$dpsi[leaf_j_idx[subjectHits]],
-           ir_tool = ir_events$tool[queryHits]) %>%
-	filter(sign(ir_dpsi) != sign(lc_dpsi))
+           lc_dpsi = junctions$dpsi[ir_j_idx[subjectHits]],
+           ir_tool = ir_events$tool[queryHits],
+           j_tool = junctions$tool[ir_j_idx[subjectHits]]) %>%
+	filter(sign(ir_dpsi) != sign(lc_dpsi), ir_tool != j_tool)
 } else { ir_leaf_val <- data.frame() }
+lgr$info("IR-junction pairs with opposite dPSI sign: %d with LeafCutter, %d with MAJIQ.",
+         sum(ir_leaf_val$j_tool == "Leafcutter"), sum(ir_leaf_val$j_tool == "Majiq"))
 
 # 2.4. Whippet Exon Fully Within a Majiq/Leafcutter Junction, Opposite dPSI Sign
 # An exon whose full extent falls inside a junction span is treated as an
@@ -156,8 +171,10 @@ if(nrow(within_junctions) > 0){
   )
 }
 if(nrow(ir_leaf_val) > 0) {
-  evidence_list[[5]] <- data.frame(idx = ir_leaf_val$ir_row, other_tool = "Leafcutter")
-  evidence_list[[6]] <- data.frame(idx = ir_leaf_val$lc_row, other_tool = ir_leaf_val$ir_tool)
+  evidence_list[[5]] <- data.frame(idx = ir_leaf_val$ir_row, other_tool = ir_leaf_val$j_tool)
+  # Only LeafCutter junctions get credit back from the IR call (see 2.3)
+  lc_pairs <- ir_leaf_val$j_tool == "Leafcutter"
+  if(any(lc_pairs)) evidence_list[[6]] <- data.frame(idx = ir_leaf_val$lc_row[lc_pairs], other_tool = ir_leaf_val$ir_tool[lc_pairs])
 }
 
 valid_evidence <- bind_rows(evidence_list) %>% filter(!is.na(idx)) %>% distinct()
@@ -178,6 +195,7 @@ consensus_matrix <- all_lsvs %>%
     # --- MAJIQ ---
     majiq_feature_type = case_when(
         "Majiq" %in% tool ~ feature_type[tool == "Majiq"][1],
+        "Majiq" %in% other_tool & any(feature_type == "intron_retention") ~ "(IR_sign_match)",
         "Majiq" %in% other_tool ~ "(boundary_match)",
         TRUE ~ NA_character_
     )[1],

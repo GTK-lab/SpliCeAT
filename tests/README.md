@@ -27,6 +27,7 @@ needs `mamba`, `micromamba` or `conda` on `PATH`.
 | `testthat/test-gene-assignment.R` | `for_R` | gene assignment of novel transcripts ([docs/gene_assignment.md](../docs/gene_assignment.md)) |
 | `testthat/test-ir-filter.R` | `for_R` | the five intron-retention filter modes ([docs/intron_retention_filter.md](../docs/intron_retention_filter.md)) |
 | `testthat/test-consensus-sign.R` | `for_R` | the same-dPSI-sign rule for direct junction-junction and IR-IR matches, with `granges_consensus.R` run end to end |
+| `testthat/test-ir-junction-match.R` | `for_R` | IR calls supported by a LeafCutter or MAJIQ junction with the opposite sign, and credit back to LeafCutter only ([docs/ir_junction_match.md](../docs/ir_junction_match.md)) |
 | `testthat/test-intronic-terminus.R` | `for_R` | the novelty report's intronic-terminus label ([docs/intronic_terminus.md](../docs/intronic_terminus.md)) |
 | `testthat/test-sleuth-inputs.R` | `sleuth` | cleaned h5 copies, design pairing and group names, plus `sleuth.R` run end to end ([docs/de_analysis.md](../docs/de_analysis.md)) |
 | `test_samples_table.py` | `base` | `results/samples.tsv` follows the design table and is left untouched when nothing changed |
