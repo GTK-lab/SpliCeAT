@@ -30,6 +30,11 @@ results from an earlier version, see "Results produced before this fix" below.
    that the design and the kallisto inputs list exactly the same samples. If
    either check fails, the run stops with a message listing the samples
    involved.
+4. **Takes the comparison from `experiment.groups`.** The first group is the
+   baseline and the second is compared with it, so a positive `b_wald` means
+   higher in the second group. If either name is missing from the design's
+   `group` column, the run stops and lists the groups it found. (Before
+   December 2026 the names `control` and `treated` were fixed in the script.)
 
 ## Why the fixes were needed
 

@@ -82,6 +82,9 @@ git clone -b restructure https://github.com/meg-hz/SpliCeAT.git
 - Each sample must specify the paired fastq files
 - If alignment has been done prior to running the pipeline (`STAR activate: False`), then an additional column (`bam_file`) must be present containing paths of the resultant alignment files [^4]
 - The pipeline supports pairwise comparison, so the `group` column should specify two groups (e.g., control and treatment).
+- The two group names can be anything, as long as `experiment.groups` in the config lists the same names. The first is the baseline: effects are second group minus first.
+- The pipeline copies the design to `results/samples.tsv` and updates that copy when the design changes, so the next run redoes the steps the change affects. Edits made while a run is in progress take effect in the next run.
+
 An example experiment design file is in `config/design.tsv`
 
 | sample_name | group   | fq1                         | fq2                         | bam_file                               |

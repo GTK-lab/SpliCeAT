@@ -5,8 +5,10 @@ kallisto_input  <- snakemake@input[["kallisto_tsv"]]
 t2g_collapsed   <- snakemake@input[["t2g_aug_collapsed"]]
 t2g_uncollapsed <- snakemake@input[["t2g_aug_uncollapsed"]]
 
-kq_out        <- snakemake@params[["kallisto_quant_out"]]
-design_matrix <- snakemake@params[["design_matrix"]]
+design_matrix   <- snakemake@input[["design_matrix"]]
+
+kq_out <- snakemake@params[["kallisto_quant_out"]]
+groups <- as.character(unlist(snakemake@params[["groups"]])) # experiment.groups, baseline first
 
 result_collapsed_tpm   <- snakemake@output[["result_collapsed_tpm"]]
 result_collapsed       <- snakemake@output[["result_collapsed"]]
@@ -81,8 +83,9 @@ metadf <- pair_design_with_h5(metadf, names(h5_files), clean_kq_out)
 lgr$info("PREP: Loading pairing for each sample...")
 metadf
 
-metadf$group <- as.factor(metadf$group)
-metadf$group <- relevel(metadf$group, "control")
+# The first configured group is the baseline; effects (b_wald) are second minus first.
+metadf <- set_baseline_group(metadf, groups)
+group_beta <- paste0("group", groups[2])
 lvls <- levels(metadf$group)
 lgr$info("PREP: Detected groups- %s", paste(lvls, collapse = ", "))
 
@@ -101,10 +104,10 @@ so <- sleuth_prep(metadf,
       sleuth_fit(~1, 'reduced') %>%
       sleuth_fit(~group, 'full') %>%
       sleuth_lrt('reduced', 'full') %>%
-      sleuth_wt(which_beta = 'grouptreated')
+      sleuth_wt(which_beta = group_beta)
 
 sleuth_tx_lrt <- sleuth_results(so, 'reduced:full', 'lrt', show_all = FALSE, pval_aggregate = FALSE)
-sleuth_tx_wald <- sleuth_results(so, 'grouptreated', 'Wald', show_all = FALSE, pval_aggregate = FALSE)
+sleuth_tx_wald <- sleuth_results(so, group_beta, 'Wald', show_all = FALSE, pval_aggregate = FALSE)
 
 colnames(sleuth_tx_lrt) <- c("target_id",
                              "pval_lrt",
@@ -157,10 +160,10 @@ so <- sleuth_prep(metadf,
       sleuth_fit(~1, 'reduced') %>%
       sleuth_fit(~group, 'full') %>%
       sleuth_lrt('reduced', 'full') %>%
-      sleuth_wt(which_beta = 'grouptreated')
+      sleuth_wt(which_beta = group_beta)
 
 sleuth_gene_mode_lrt <- sleuth_results(so, 'reduced:full', 'lrt', show_all = FALSE, pval_aggregate = FALSE, gene_mode = TRUE)
-sleuth_gene_mode_wald <- sleuth_results(so, 'grouptreated', 'Wald', show_all = FALSE, pval_aggregate = FALSE, gene_mode = TRUE)
+sleuth_gene_mode_wald <- sleuth_results(so, group_beta, 'Wald', show_all = FALSE, pval_aggregate = FALSE, gene_mode = TRUE)
 
 colnames(sleuth_gene_mode_lrt) <- c("ens_gene",
                                     "ext_gene",

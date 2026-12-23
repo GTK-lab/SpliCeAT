@@ -21,11 +21,11 @@ rule kallisto_test:
 
 rule kallisto_quant:
 	input:
-		unpack(get_fastq_files)
+		unpack(get_fastq_files),
+		index=os.path.join(TM_DIR,"kallisto_index_augmented_transcriptome")
 	output:
 		os.path.join(KQ_DIR,"{sample}/abundance.tsv")
 	params:
-		INDEX =  os.path.join(TM_DIR,"kallisto_index_augmented_transcriptome"),
 		OUT_FILE = os.path.join(KQ_DIR,"{sample}"),
 		STRAND = kallisto_strandedness(),
 		BOOTSTRAPS = config["kallisto"]["bootstraps"],
@@ -38,4 +38,4 @@ rule kallisto_quant:
 	message:
 		"--- kallisto quant ---"
 	shell:
-		"kallisto quant -i {params.INDEX} -o {params.OUT_FILE} {params.STRAND} --bootstrap-samples={params.BOOTSTRAPS} --threads={threads} {input} > {log} 2>&1"
+		"kallisto quant -i {input.index} -o {params.OUT_FILE} {params.STRAND} --bootstrap-samples={params.BOOTSTRAPS} --threads={threads} {input.read1} {input.read2} > {log} 2>&1"

@@ -22,7 +22,7 @@ experiment:
   strandedness: "reverse" # forward, reverse or none
   readlen: 150
   groups: [ "control", "treated" ]
-  event_overlap: False #false for gene-level, true for event-level
+  event_overlap: True #false for gene-level, true for event-level
   ir_filter_mode: "annotation_aware_per_region" # legacy | strict | annotation_aware | annotation_aware_per_intron | annotation_aware_per_region; see docs/intron_retention_filter.md
 
 STAR:

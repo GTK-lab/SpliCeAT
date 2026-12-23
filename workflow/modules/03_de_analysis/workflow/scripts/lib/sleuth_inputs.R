@@ -68,3 +68,18 @@ pair_design_with_h5 <- function(metadf, quantified_samples, clean_dir) {
   metadf$path <- file.path(clean_dir, metadf$sample, "abundance.h5")
   metadf
 }
+
+# Make the design's group column a factor whose baseline is the first of the
+# two configured groups (experiment.groups). Stops if either is not in the
+# design.
+set_baseline_group <- function(metadf, groups) {
+  missing_groups <- setdiff(groups, metadf$group)
+  if (length(missing_groups) > 0) {
+    stop(sprintf(paste0("PREP: experiment.groups not in the design's group column: [%s]. ",
+                        "Groups in the design: [%s]."),
+                 paste(missing_groups, collapse = ", "),
+                 paste(sort(unique(metadf$group)), collapse = ", ")))
+  }
+  metadf$group <- relevel(as.factor(metadf$group), groups[1])
+  metadf
+}
