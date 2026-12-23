@@ -77,6 +77,14 @@ event-level consensus, Ensembl 115 GRCm39, results of commit `5f705ed`.
 
 ### Does not change results of a completed run
 
+- **The downloaded Ensembl GFF3 is kept** (module 00). It was a temporary
+  file, deleted once the annotation database was built. When
+  `make_annotation_db` reran, for example because a fresh checkout gave its
+  script a newer timestamp, Snakemake had to download the GFF3 again. It
+  now stays in the reference folder: 38 MB for mouse, 84 MB for human
+  (Ensembl 115). A finished run that already lost it downloads it once
+  more the next time that rule reruns.
+
 - **New settings `tmp_dir` and `check_bams`** (module 00). The STAR
   index and alignment jobs now get `tmp_dir` as Snakemake's `tmpdir`
   resource, so `TMPDIR` points there instead of the node's `/tmp`. If the

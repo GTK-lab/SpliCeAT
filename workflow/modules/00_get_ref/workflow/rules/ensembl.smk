@@ -36,10 +36,13 @@ rule get_gtf_zipped:
 	wrapper:
 		"v5.10.0/bio/reference/ensembl-annotation"
 
-# reference gff3
+# reference gff3. Kept, not temp(): make_annotation_db reads it, and when that
+# rule reruns (for example because a fresh checkout gives its script a newer
+# timestamp) a deleted GFF3 would be downloaded again. 38 MB for mouse, 84 MB
+# for human (Ensembl 115).
 rule get_gff3_zipped:
 	output:
-		temp(gff3_file_path()),
+		gff3_file_path(),
 	params:
 		species=config["ref"]["species"],
 		build=config["ref"]["build"],
